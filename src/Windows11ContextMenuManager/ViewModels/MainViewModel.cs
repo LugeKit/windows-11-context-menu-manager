@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,12 +30,12 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
         .Select(x => new BlockScopeItem(x.Scope, x.Scope.ToString(), !x.IsReadOnly))
         .ToArray();
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026")]
     public MainViewModel()
     {
         Sections = [_appsSection, _builtInSection];
         Dispatcher.UIThread.InvokeAsync(() => LoadCommand.ExecuteAsync(null));
-        IsActive = true;
+        Messenger.Register<ReloadMessage>(this);
+        Messenger.Register<ItemEnabledChangedMessage>(this);
     }
 
     [RelayCommand]
