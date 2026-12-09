@@ -14,6 +14,7 @@ namespace Windows11ContextMenuManager.ViewModels;
 public partial class ItemViewModel : ObservableRecipient
 {
     private readonly Extension? _packageExtension;
+    private readonly BuiltInMenuItem? _builtInItem;
     private readonly Lazy<Task<Bitmap?>> _logo;
 
     [ObservableProperty]
@@ -40,8 +41,6 @@ public partial class ItemViewModel : ObservableRecipient
 
     public IReadOnlyList<string> ContextMenuTypes { get; }
 
-    public bool CanToggle { get; }
-
     public bool HasPackageActions { get; }
 
     public bool HasLogo { get; }
@@ -62,7 +61,6 @@ public partial class ItemViewModel : ObservableRecipient
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x!)
             .ToArray();
-        CanToggle = true;
         HasPackageActions = true;
         HasLogo = true;
         IsEnabled = GetIsEnabled();
@@ -71,15 +69,15 @@ public partial class ItemViewModel : ObservableRecipient
 
     public ItemViewModel(BuiltInMenuItem item)
     {
+        _builtInItem = item;
         Id = item.Id;
         DisplayName = item.DisplayName;
         ActionTitle = item.VerbId;
         SecondaryText = item.VerbId;
         ContextMenuTypes = item.Types;
-        CanToggle = false;
         HasPackageActions = false;
         HasLogo = false;
-        IsEnabled = true;
+        IsEnabled = GetIsEnabled();
         _logo = new Lazy<Task<Bitmap?>>(() => Task.FromResult<Bitmap?>(null));
     }
 
@@ -112,16 +110,21 @@ public partial class ItemViewModel : ObservableRecipient
     [RelayCommand]
     private void UpdateIsEnabled()
     {
-        if (!CanToggle)
-            return;
-
         Try.Run(() =>
         {
-            if (IsEnabled)
+            if (_builtInItem is { } builtIn)
+            {
+                BuiltInMenus.SetEnabled(builtIn, IsEnabled, Blocks.WriteScope);
+            }
+            else if (IsEnabled)
+            {
                 foreach (var blocks in Blocks.GetScopes())
                     blocks.Remove(Id);
+            }
             else
+            {
                 Blocks.GetScope(Blocks.WriteScope).Add(Id);
+            }
 
             Messenger.Send(new Notification(
                 "Success",
@@ -189,6 +192,9 @@ public partial class ItemViewModel : ObservableRecipient
 
     private bool GetIsEnabled()
     {
+        if (_builtInItem is { } builtIn)
+            return BuiltInMenus.IsEnabled(builtIn);
+
         return !Blocks.GetScopes().Any(x => x.Contains(Id));
     }
 

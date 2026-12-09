@@ -225,7 +225,6 @@
                             </StackPanel>
                             <ToggleSwitch Grid.Column="2"
                                           IsChecked="{Binding IsEnabled}"
-                                          IsEnabled="{Binding CanToggle}"
                                           Command="{Binding UpdateIsEnabledCommand}" />
                           </Grid>
                         </Expander.Header>
