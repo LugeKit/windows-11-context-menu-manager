@@ -41,8 +41,6 @@ public partial class ItemViewModel : ObservableRecipient
 
     public IReadOnlyList<string> ContextMenuTypes { get; }
 
-    public bool CanToggle { get; }
-
     public bool HasPackageActions { get; }
 
     public bool HasLogo { get; }
@@ -63,7 +61,6 @@ public partial class ItemViewModel : ObservableRecipient
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x!)
             .ToArray();
-        CanToggle = true;
         HasPackageActions = true;
         HasLogo = true;
         IsEnabled = GetIsEnabled();
@@ -78,7 +75,6 @@ public partial class ItemViewModel : ObservableRecipient
         ActionTitle = item.VerbId;
         SecondaryText = item.VerbId;
         ContextMenuTypes = item.Types;
-        CanToggle = item.CanToggle;
         HasPackageActions = false;
         HasLogo = false;
         IsEnabled = GetIsEnabled();
@@ -114,12 +110,21 @@ public partial class ItemViewModel : ObservableRecipient
     [RelayCommand]
     private void UpdateIsEnabled()
     {
-        if (!CanToggle)
-            return;
-
         Try.Run(() =>
         {
-            ApplyEnabledState();
+            if (_builtInItem is { } builtIn)
+            {
+                BuiltInMenus.SetEnabled(builtIn, IsEnabled, Blocks.WriteScope);
+            }
+            else if (IsEnabled)
+            {
+                foreach (var blocks in Blocks.GetScopes())
+                    blocks.Remove(Id);
+            }
+            else
+            {
+                Blocks.GetScope(Blocks.WriteScope).Add(Id);
+            }
 
             Messenger.Send(new Notification(
                 "Success",
@@ -185,32 +190,10 @@ public partial class ItemViewModel : ObservableRecipient
         });
     }
 
-    private void ApplyEnabledState()
-    {
-        if (_builtInItem is { ShellVerbKeyPath: string verbKeyPath })
-        {
-            if (IsEnabled)
-                BuiltInMenus.ShowVerb(verbKeyPath);
-            else
-                BuiltInMenus.HideVerb(verbKeyPath, Blocks.WriteScope);
-
-            return;
-        }
-
-        if (IsEnabled)
-            foreach (var blocks in Blocks.GetScopes())
-                blocks.Remove(Id);
-        else
-            Blocks.GetScope(Blocks.WriteScope).Add(Id);
-    }
-
     private bool GetIsEnabled()
     {
-        if (_builtInItem is { ShellVerbKeyPath: string verbKeyPath })
-            return !BuiltInMenus.IsVerbHidden(verbKeyPath);
-
-        if (_builtInItem is not null)
-            return true;
+        if (_builtInItem is { } builtIn)
+            return BuiltInMenus.IsEnabled(builtIn);
 
         return !Blocks.GetScopes().Any(x => x.Contains(Id));
     }

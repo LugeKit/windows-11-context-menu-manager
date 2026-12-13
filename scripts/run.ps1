@@ -27,6 +27,14 @@ if ($runningApps.Count -gt 0) {
 }
 
 if ($shouldBuild) {
+    $bundledExtension = Join-Path $repoRoot 'src\Windows11ContextMenuManager\Assets\Extensions\SendToDesktopShortcut.msix'
+    if (-not (Test-Path -LiteralPath $bundledExtension -PathType Leaf)) {
+        & (Join-Path $PSScriptRoot 'build-extensions.ps1')
+        if ($LASTEXITCODE -ne 0) {
+            throw "Extension build failed with exit code $LASTEXITCODE."
+        }
+    }
+
     & dotnet build $solutionPath --configuration Debug
     if ($LASTEXITCODE -ne 0) {
         throw "Build failed with exit code $LASTEXITCODE."
