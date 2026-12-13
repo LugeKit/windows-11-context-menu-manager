@@ -14,6 +14,14 @@ public static class BuiltInExtensions
     public static IReadOnlyList<BuiltInExtensionSpec> Catalog { get; } =
     [
         new(
+            Id: "create-new-folder",
+            PackageName: "W11CMM.CreateNewFolder",
+            DisplayName: "Create New Folder",
+            ContextMenuTypes: [@"Directory\Background"],
+            PackageAssetUri: new Uri("avares://Windows11ContextMenuManager/Assets/Extensions/CreateNewFolder.msix"),
+            IconAssetUri: new Uri("avares://Windows11ContextMenuManager/Assets/Extensions/CreateNewFolder.png"),
+            DarkIconAssetUri: new Uri("avares://Windows11ContextMenuManager/Assets/Extensions/CreateNewFolder-dark.png")),
+        new(
             Id: "send-to-desktop-shortcut",
             PackageName: "W11CMM.SendToDesktopShortcut",
             DisplayName: "Send to Desktop",

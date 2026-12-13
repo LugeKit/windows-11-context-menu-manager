@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
-namespace SendToDesktopShortcut;
+namespace Windows11ContextMenuManager.Extensions;
 
 internal static class Program
 {
@@ -26,10 +26,10 @@ internal static class Program
         try
         {
             var wrappers = new StrategyBasedComWrappers();
-            var factory = new DesktopShortcutClassFactory(wrappers, lifetime);
+            var factory = new ExplorerCommandClassFactory(wrappers, lifetime);
             factoryPtr = wrappers.GetOrCreateComInterfaceForObject(factory, CreateComInterfaceFlags.None);
 
-            var clsid = DesktopShortcutCommand.CommandClsid;
+            var clsid = ExplorerCommand.CommandClsid;
             var regHr = NativeCom.CoRegisterClassObject(
                 in clsid,
                 factoryPtr,

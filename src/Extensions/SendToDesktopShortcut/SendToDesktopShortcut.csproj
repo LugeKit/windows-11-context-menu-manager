@@ -12,4 +12,7 @@
     <PublishAot Condition="'$(PublishAot)' == ''">false</PublishAot>
     <OptimizationPreference>Size</OptimizationPreference>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
