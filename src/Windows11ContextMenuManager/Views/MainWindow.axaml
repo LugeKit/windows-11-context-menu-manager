@@ -124,7 +124,9 @@
                                                    ShowFooter="{Binding HasPackageActions}">
                               <controls:MenuItemCard.ActionContent>
                                 <ToggleSwitch IsChecked="{Binding IsEnabled}"
-                                              Command="{Binding UpdateIsEnabledCommand}" />
+                                              Command="{Binding UpdateIsEnabledCommand}"
+                                              OnContent="{x:Null}"
+                                              OffContent="{x:Null}" />
                               </controls:MenuItemCard.ActionContent>
                               <controls:MenuItemCard.FooterContent>
                                 <DockPanel>
@@ -204,10 +206,12 @@
                                            Title="{Binding DisplayName}"
                                            ContextMenuTypes="{Binding ContextMenuTypes}">
                       <controls:MenuItemCard.ActionContent>
-                        <Button Content="Uninstall"
-                                Command="{Binding UninstallCommand}"
-                                MinWidth="84"
-                                HorizontalContentAlignment="Center" />
+                        <Button Command="{Binding UninstallCommand}"
+                                Classes="icon-button action-icon-button"
+                                ToolTip.Tip="Uninstall"
+                                ToolTip.ShowOnDisabled="True">
+                          <PathIcon Data="{StaticResource Delete}" />
+                        </Button>
                       </controls:MenuItemCard.ActionContent>
                     </controls:MenuItemCard>
                   </DataTemplate>
