@@ -20,12 +20,12 @@
           <Image Width="20"
                  Height="20"
                  Source="{Binding #Root.Icon}"
-                 IsVisible="{Binding #Root.HasIcon}" />
+                 IsVisible="{Binding #Root.Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <PathIcon Width="22"
                     Height="22"
                     Data="{StaticResource SystemMenu}"
                     Foreground="{DynamicResource SystemBaseMediumColor}"
-                    IsVisible="{Binding !#Root.HasIcon}" />
+                    IsVisible="{Binding #Root.Icon, Converter={x:Static ObjectConverters.IsNull}}" />
         </Grid>
 
         <DockPanel Grid.Column="1"
@@ -40,7 +40,7 @@
                   Padding="4"
                   VerticalAlignment="Center"
                   ToolTip.Tip="Copy"
-                  IsVisible="{Binding #Root.HasCopyCommand}">
+                  IsVisible="{Binding #Root.CopyCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
             <PathIcon Data="{StaticResource Copy}"
                       Width="10"
                       Height="10"
@@ -51,7 +51,7 @@
                      FontWeight="Normal"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis"
-                     IsVisible="{Binding #Root.HasHeaderSuffix}" />
+                     IsVisible="{Binding #Root.HeaderSuffix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </DockPanel>
 
         <ContentPresenter Grid.Column="2"
@@ -71,7 +71,13 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <StackPanel IsVisible="{Binding #Root.IsFooterVisible}">
+      <StackPanel>
+        <StackPanel.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="#Root.ShowFooter" />
+            <Binding Path="#Root.FooterContent" Converter="{x:Static ObjectConverters.IsNotNull}" />
+          </MultiBinding>
+        </StackPanel.IsVisible>
         <Rectangle HorizontalAlignment="Stretch"
                    Fill="{DynamicResource ControlElevationBorderBrush}"
                    Height="1"

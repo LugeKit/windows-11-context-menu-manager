@@ -31,18 +31,14 @@ public static class Packages
                     package.Id.FamilyName,
                     package.Id.FullName,
                     package.DisplayName,
-                    package.PublisherDisplayName,
                     package.Logo.LocalPath,
                     package.InstalledLocation.Path,
                     new Version(ver.Major, ver.Minor, ver.Build, ver.Revision));
                 var res = await AnalyzeManifest(pkg, package.IsBundle);
                 foreach (var item in res)
                 {
-                    if (!extensions.TryGetValue(item.Id, out var existing) ||
-                        existing.Package.Version < item.Package.Version)
-                    {
-                        extensions[item.Id] = item;
-                    }
+                    extensions.AddOrUpdate(item.Id, item, (_, existing) =>
+                        existing.Package.Version < item.Package.Version ? item : existing);
                 }
             }
             catch (Exception)
@@ -145,9 +141,8 @@ public static class Packages
             }
         }
 
-        return contextMenus
-            .Select(x => x.Key)
-            .Intersect(comServers.Select(x => x.Key))
+        return contextMenus.Keys
+            .Intersect(comServers.Keys)
             .Select(id => new Extension(id, pkg, contextMenus[id], comServers[id]));
     }
 }
@@ -156,7 +151,6 @@ public record Pkg(
     string FamilyName,
     string FullName,
     string DisplayName,
-    string PublisherDisplayName,
     string Logo,
     string InstallPath,
     Version Version);

@@ -24,23 +24,6 @@
   </Design.DataContext>
 
   <Window.Styles>
-    <Style Selector="Window[ActualTransparencyLevel=Mica]">
-      <Setter Property="Background"
-              Value="Transparent"/>
-      <Style Selector="^[IsActive=False]">
-        <Setter Property="Background"
-                Value="{DynamicResource ControlFillColorDefaultBrush}"/>
-      </Style>
-    </Style>
-    <Style Selector="Window[ActualTransparencyLevel=AcrylicBlur]">
-      <Setter Property="Background"
-              Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
-      <Style Selector="^[IsActive=False]">
-        <Setter Property="Background"
-                Value="{DynamicResource ControlFillColorDefaultBrush}"/>
-      </Style>
-    </Style>
-
     <Style Selector="Window[IsActive=False] TextBlock#WindowTitle">
       <Setter Property="Foreground"
               Value="{DynamicResource SystemBaseMediumColor}"/>
@@ -139,7 +122,7 @@
           </Border>
 
           <ScrollViewer Grid.Row="1"
-                        IsEnabled="{Binding !LoadCommand.IsRunning}">
+                        IsEnabled="{Binding !IsLoading}">
             <Grid MaxWidth="1000">
               <ItemsControl ItemsSource="{Binding Sections}">
                 <ItemsControl.ItemTemplate>
@@ -232,7 +215,7 @@
           </Border>
 
           <ScrollViewer Grid.Row="1"
-                        IsEnabled="{Binding !LoadCommand.IsRunning}">
+                        IsEnabled="{Binding !IsLoading}">
             <Grid MaxWidth="1000">
               <ItemsControl Margin="16,0,16,16"
                             ItemsSource="{Binding ExtensionsTab.InstalledTools}">
@@ -245,7 +228,6 @@
                       <controls:MenuItemCard.ActionContent>
                         <Button Content="Uninstall"
                                 Command="{Binding UninstallCommand}"
-                                IsEnabled="{Binding CanUninstall}"
                                 MinWidth="84"
                                 HorizontalContentAlignment="Center" />
                       </controls:MenuItemCard.ActionContent>

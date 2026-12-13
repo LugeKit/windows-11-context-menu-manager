@@ -18,32 +18,13 @@
         ExtendClientAreaTitleBarHeightHint="34"
         RenderOptions.BitmapInterpolationMode="HighQuality">
 
-  <Window.Styles>
-    <Style Selector="Window[ActualTransparencyLevel=Mica]">
-      <Setter Property="Background"
-              Value="Transparent" />
-      <Style Selector="^[IsActive=False]">
-        <Setter Property="Background"
-                Value="{DynamicResource ControlFillColorDefaultBrush}" />
-      </Style>
-    </Style>
-    <Style Selector="Window[ActualTransparencyLevel=AcrylicBlur]">
-      <Setter Property="Background"
-              Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-      <Style Selector="^[IsActive=False]">
-        <Setter Property="Background"
-                Value="{DynamicResource ControlFillColorDefaultBrush}" />
-      </Style>
-    </Style>
-  </Window.Styles>
-
   <Grid RowDefinitions="34,*">
     <DockPanel IsHitTestVisible="False">
       <Image Source="/Assets/icon.ico"
              Width="16"
              Height="16"
              Margin="8,0" />
-      <TextBlock Text="Add Extension"
+      <TextBlock Text="{Binding $parent[Window].Title}"
                  FontSize="12"
                  VerticalAlignment="Center" />
     </DockPanel>
@@ -60,7 +41,6 @@
               <controls:MenuItemCard.ActionContent>
                 <Button Content="{Binding InstallButtonText}"
                         Command="{Binding InstallCommand}"
-                        IsEnabled="{Binding CanInstall}"
                         MinWidth="84"
                         HorizontalContentAlignment="Center" />
               </controls:MenuItemCard.ActionContent>

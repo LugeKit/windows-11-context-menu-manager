@@ -14,14 +14,15 @@ param(
 
     [string]$CertThumbprint,
 
-    [string]$TimestampUrl
+    [string]$TimestampUrl,
+
+    [string]$OutputDir = (Join-Path $PSScriptRoot '..\src\Windows11ContextMenuManager\Assets\Extensions')
 )
 
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $extensionsRoot = Join-Path $repoRoot 'src\Extensions'
-$outputDir = Join-Path $repoRoot 'src\Windows11ContextMenuManager\Assets\Extensions'
 $devSubject = 'CN=Windows11ContextMenuManager'
 $devFriendlyName = 'Windows 11 Context Menu Manager Dev Signing'
 
@@ -103,7 +104,7 @@ function Resolve-SigningCertificate {
         if (-not (Test-Path -LiteralPath $CertPfxPath)) {
             throw "Certificate file not found: $CertPfxPath"
         }
-        $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::DefaultKeySet
+        $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
         $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($CertPfxPath, $CertPassword, $flags)
         return @{
             Mode = 'Pfx'

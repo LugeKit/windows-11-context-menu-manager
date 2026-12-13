@@ -48,7 +48,6 @@ internal partial interface IExplorerCommand
 internal static partial class NativeCom
 {
     public const int SOk = 0;
-    public const int SFalse = 1;
     public const int ENotImpl = unchecked((int)0x80004001);
     public const int ENoInterface = unchecked((int)0x80004002);
     public const int EFail = unchecked((int)0x80004005);

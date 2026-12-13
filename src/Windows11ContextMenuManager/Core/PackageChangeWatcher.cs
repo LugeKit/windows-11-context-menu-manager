@@ -1,4 +1,8 @@
+using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
+using System.Security;
+using System.Security.AccessControl;
 
 namespace Windows11ContextMenuManager.Core;
 
@@ -7,36 +11,22 @@ public sealed partial class PackageChangeWatcher : IDisposable
     private const string PackagesRegistryPath =
         @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
-    private static readonly nint HkeyCurrentUser = unchecked((nint)0x80000001);
-    private const uint KeyNotify = 0x0010;
     private const uint RegNotifyChangeName = 0x00000001;
     private const int DebounceMilliseconds = 350;
 
-    private readonly ManualResetEventSlim _stopEvent = new(false);
-    private readonly AutoResetEvent _registryEvent = new(false);
-    private readonly Thread? _watcherThread;
+    private readonly ManualResetEvent _stopEvent = new(false);
+    private readonly Thread _watcherThread;
     private bool _disposed;
 
     public event Action? PackagesChanged;
 
-    [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int RegOpenKeyExW(
-        nint hKey,
-        string lpSubKey,
-        uint ulOptions,
-        uint samDesired,
-        out nint phkResult);
-
     [LibraryImport("advapi32.dll")]
     private static partial int RegNotifyChangeKeyValue(
-        nint hKey,
+        SafeRegistryHandle hKey,
         [MarshalAs(UnmanagedType.Bool)] bool bWatchSubtree,
         uint dwNotifyFilter,
-        nint hEvent,
+        SafeWaitHandle hEvent,
         [MarshalAs(UnmanagedType.Bool)] bool fAsynchronous);
-
-    [LibraryImport("advapi32.dll")]
-    private static partial int RegCloseKey(nint hKey);
 
     public PackageChangeWatcher()
     {
@@ -50,40 +40,29 @@ public sealed partial class PackageChangeWatcher : IDisposable
 
     private void WatchLoop()
     {
-        if (RegOpenKeyExW(HkeyCurrentUser, PackagesRegistryPath, 0, KeyNotify, out var hKey) != 0 || hKey == nint.Zero)
-            return;
-
+        RegistryKey? key;
         try
         {
-            var waitHandles = new[] { _stopEvent.WaitHandle, _registryEvent };
-            var eventHandle = _registryEvent.SafeWaitHandle.DangerousGetHandle();
-
-            while (!_stopEvent.IsSet)
-            {
-                var status = RegNotifyChangeKeyValue(
-                    hKey,
-                    false,
-                    RegNotifyChangeName,
-                    eventHandle,
-                    true);
-
-                if (status != 0)
-                    break;
-
-                var signaled = WaitHandle.WaitAny(waitHandles);
-                if (signaled == 0)
-                    break;
-
-                // Debounce bursts of registry updates during install/uninstall.
-                if (_stopEvent.Wait(DebounceMilliseconds))
-                    break;
-
-                PackagesChanged?.Invoke();
-            }
+            key = Registry.CurrentUser.OpenSubKey(PackagesRegistryPath, RegistryKeyPermissionCheck.Default, RegistryRights.Notify);
         }
-        finally
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
         {
-            RegCloseKey(hKey);
+            // Window activation still checks installed extensions when watching is unavailable.
+            return;
+        }
+
+        if (key is null)
+            return;
+
+        using var packages = key;
+        using var changed = new AutoResetEvent(false);
+        WaitHandle[] handles = [_stopEvent, changed];
+        while (RegNotifyChangeKeyValue(packages.Handle, false, RegNotifyChangeName, changed.SafeWaitHandle, true) == 0)
+        {
+            if (WaitHandle.WaitAny(handles) == 0 || _stopEvent.WaitOne(DebounceMilliseconds))
+                break;
+
+            PackagesChanged?.Invoke();
         }
     }
 
@@ -94,8 +73,7 @@ public sealed partial class PackageChangeWatcher : IDisposable
 
         _disposed = true;
         _stopEvent.Set();
-        _watcherThread?.Join(TimeSpan.FromSeconds(1));
-        _registryEvent.Dispose();
+        _watcherThread.Join();
         _stopEvent.Dispose();
     }
 }

@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging.Messages;
 using Windows11ContextMenuManager.Core;
 using Windows11ContextMenuManager.Helpers;
 
@@ -13,7 +14,11 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
     private readonly MenuSectionViewModel _appsSection = new("Applications");
     private readonly MenuSectionViewModel _builtInSection = new("System Built-in");
     private readonly PackageChangeWatcher _packageWatcher = new();
-    private int _isCheckingExternal;
+    private Task _refreshTask = Task.CompletedTask;
+    private bool _reloadPending;
+
+    [ObservableProperty]
+    private bool _isLoading;
 
     [ObservableProperty]
     private string? _search;
@@ -41,62 +46,57 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
     {
         Sections = [_appsSection, _builtInSection];
         _packageWatcher.PackagesChanged += OnExternalPackagesChanged;
-        Dispatcher.UIThread.InvokeAsync(() => LoadCommand.ExecuteAsync(null));
+        Dispatcher.UIThread.Post(() => _ = Load());
         Messenger.Register<ReloadMessage>(this);
         Messenger.Register<ItemEnabledChangedMessage>(this);
     }
 
     [RelayCommand]
-    private async Task Load()
+    private Task Load() => RefreshAsync(reload: true);
+
+    public Task SyncExternalChangesAsync() => RefreshAsync(reload: false);
+
+    // UI-thread callers share the current scan. Changes during a scan need one more pass.
+    private Task RefreshAsync(bool reload)
     {
-        var stopwatch = Stopwatch.StartNew();
+        _reloadPending |= reload;
+        if (_refreshTask.IsCompleted)
+            _refreshTask = RefreshPendingAsync();
 
-        await Try.Run(async () =>
-        {
-            Blocks.LoadAll();
-            var extensionsTask = Packages.GetExtensions();
-            var builtInTask = Task.Run(BuiltInMenus.GetItems);
-            var installedExtTask = Task.Run(ExtensionPackages.GetInstalledPackages);
-
-            var extensions = await extensionsTask;
-            var builtInItems = await builtInTask;
-            var installedExt = await installedExtTask;
-
-            _appsSection.SetItems(extensions.Select(x => new ItemViewModel(x)).ToList(), Search);
-            _builtInSection.SetItems(builtInItems.Select(x => new ItemViewModel(x)).ToList(), Search);
-            ExtensionsTab.ApplyInstalledPackages(installedExt);
-            OnPropertyChanged(nameof(IsEmpty));
-        });
-
-        stopwatch.Stop();
-        LoadElapsed = stopwatch.ElapsedMilliseconds;
+        return _refreshTask;
     }
 
-    public async Task SyncExternalChangesAsync()
+    private async Task RefreshPendingAsync()
     {
-        if (LoadCommand.IsRunning)
+        await Task.Yield();
+        do
+        {
+            var reload = _reloadPending;
+            _reloadPending = false;
+            await Try.Run(() => RefreshOnceAsync(reload));
+            IsLoading = false;
+        } while (_reloadPending);
+    }
+
+    private async Task RefreshOnceAsync(bool reload)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var installed = Task.Run(ExtensionPackages.GetInstalledPackages);
+        if (!reload && !ExtensionsTab.HasStateChanged(await installed))
             return;
 
-        if (Interlocked.Exchange(ref _isCheckingExternal, 1) == 1)
-            return;
+        IsLoading = true;
+        Blocks.LoadAll();
+        var builtIn = Task.Run(BuiltInMenus.GetItems);
+        var extensions = await Packages.GetExtensions();
+        var builtInItems = await builtIn;
+        var packages = await installed;
 
-        try
-        {
-            var installedExt = await Task.Run(ExtensionPackages.GetInstalledPackages);
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                if (ExtensionsTab.HasStateChanged(installedExt))
-                    LoadCommand.ExecuteAsync(null);
-            });
-        }
-        catch (Exception)
-        {
-            // Ignore transient package query errors during background sync.
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _isCheckingExternal, 0);
-        }
+        _appsSection.SetItems(extensions.Select(x => new ItemViewModel(x)).ToList(), Search);
+        _builtInSection.SetItems(builtInItems.Select(x => new ItemViewModel(x)).ToList(), Search);
+        ExtensionsTab.ApplyInstalledPackages(packages);
+        OnPropertyChanged(nameof(IsEmpty));
+        LoadElapsed = stopwatch.ElapsedMilliseconds;
     }
 
     [RelayCommand]
@@ -132,7 +132,7 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
 
     public void Receive(ReloadMessage message)
     {
-        Dispatcher.UIThread.InvokeAsync(() => LoadCommand.ExecuteAsync(null));
+        message.Reply(Load());
     }
 
     public void Receive(ItemEnabledChangedMessage message)
@@ -142,11 +142,7 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
 
     private void OnExternalPackagesChanged()
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            if (!LoadCommand.IsRunning)
-                LoadCommand.ExecuteAsync(null);
-        });
+        Dispatcher.UIThread.Post(() => _ = Load());
     }
 
     private void ApplyFilters()
@@ -168,6 +164,6 @@ public record BlockScopeItem(
     string Name,
     bool IsEnabled);
 
-public record ReloadMessage();
+public sealed class ReloadMessage : RequestMessage<Task> { }
 
 public record ItemEnabledChangedMessage();

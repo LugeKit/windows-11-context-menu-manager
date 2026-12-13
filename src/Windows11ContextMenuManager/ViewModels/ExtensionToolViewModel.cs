@@ -17,20 +17,15 @@ public partial class ExtensionToolViewModel : ObservableRecipient
     private readonly Lazy<Bitmap?> _darkLogo;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInstall))]
     [NotifyPropertyChangedFor(nameof(InstallButtonText))]
-    private bool _isInstalled;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInstall))]
-    [NotifyPropertyChangedFor(nameof(CanUninstall))]
-    private bool _isBusy;
-
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(UninstallCommand))]
     private InstalledExtensionPackage? _installedPackage;
 
-    public BuiltInExtensionSpec Spec { get; }
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(UninstallCommand))]
+    private bool _isBusy;
 
-    public string Id => Spec.Id;
+    private BuiltInExtensionSpec Spec { get; }
 
     public string DisplayName => Spec.DisplayName;
 
@@ -42,11 +37,11 @@ public partial class ExtensionToolViewModel : ObservableRecipient
         ? (_darkLogo.Value ?? _lightLogo.Value)
         : (_lightLogo.Value ?? _darkLogo.Value);
 
-    public bool CanInstall => !IsInstalled && !IsBusy;
+    private bool CanInstall => InstalledPackage is null && !IsBusy;
 
-    public bool CanUninstall => IsInstalled && !IsBusy;
+    private bool CanUninstall => InstalledPackage is not null && !IsBusy;
 
-    public string InstallButtonText => IsInstalled ? "Installed" : "Install";
+    public string InstallButtonText => InstalledPackage is null ? "Install" : "Installed";
 
     public ExtensionToolViewModel(BuiltInExtensionSpec spec)
     {
@@ -58,70 +53,27 @@ public partial class ExtensionToolViewModel : ObservableRecipient
             app.ActualThemeVariantChanged += OnThemeVariantChanged;
     }
 
-    public void UpdateInstalledState(InstalledExtensionPackage? installed)
-    {
-        _installedPackage = installed;
-        IsInstalled = installed is not null;
-        OnPropertyChanged(nameof(CanUninstall));
-    }
-
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private async Task Install()
-    {
-        if (IsBusy || IsInstalled)
-            return;
-
-        IsBusy = true;
-        InstallCommand.NotifyCanExecuteChanged();
-        UninstallCommand.NotifyCanExecuteChanged();
-
-        try
-        {
-            await Try.Run(async () =>
-            {
-                await ExtensionPackages.InstallAsync(Spec);
-                Messenger.Send(new Notification(
-                    "Success",
-                    $"[ {DisplayName} ] Installed",
-                    NotificationType.Success));
-                Messenger.Send(new ReloadMessage());
-            });
-        }
-        finally
-        {
-            IsBusy = false;
-            InstallCommand.NotifyCanExecuteChanged();
-            UninstallCommand.NotifyCanExecuteChanged();
-        }
-    }
+    private Task Install() => RunOperation(() => ExtensionPackages.InstallAsync(Spec), "Installed");
 
     [RelayCommand(CanExecute = nameof(CanUninstall))]
-    private async Task Uninstall()
+    private Task Uninstall() => RunOperation(() => ExtensionPackages.UninstallAsync(InstalledPackage!.FullName), "Uninstalled");
+
+    private async Task RunOperation(Func<Task> operation, string result)
     {
-        if (IsBusy || _installedPackage is not { FullName: var fullName })
-            return;
-
         IsBusy = true;
-        InstallCommand.NotifyCanExecuteChanged();
-        UninstallCommand.NotifyCanExecuteChanged();
-
         try
         {
             await Try.Run(async () =>
             {
-                await ExtensionPackages.UninstallAsync(fullName);
-                Messenger.Send(new Notification(
-                    "Success",
-                    $"[ {DisplayName} ] Uninstalled",
-                    NotificationType.Success));
-                Messenger.Send(new ReloadMessage());
+                await operation();
+                Messenger.Send(new Notification("Success", $"[ {DisplayName} ] {result}", NotificationType.Success));
+                await Messenger.Send(new ReloadMessage()).Response;
             });
         }
         finally
         {
             IsBusy = false;
-            InstallCommand.NotifyCanExecuteChanged();
-            UninstallCommand.NotifyCanExecuteChanged();
         }
     }
 

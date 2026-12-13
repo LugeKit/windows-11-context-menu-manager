@@ -14,14 +14,7 @@ public static class BuiltInMenus
             VerbId: "pintohomefile",
             ResourceString: "@shell32.dll,-51608",
             FallbackName: "Add to Favorites",
-            Targets:
-            [
-                new(
-                    DetectHive: RegistryHive.ClassesRoot,
-                    DetectKeyPath: @"*\shell\pintohomefile",
-                    ShellSubKeyPath: @"Software\Classes\*\shell\pintohomefile",
-                    TypeLabel: "File: *")
-            ],
+            Targets: ["*"],
             IconAssetName: "windows.pintohomefile.svg",
             IconGlyph: "\uE734"),
         new(
@@ -29,24 +22,7 @@ public static class BuiltInMenus
             VerbId: "pintohome",
             ResourceString: "@shell32.dll,-51601",
             FallbackName: "Pin to Quick access",
-            Targets:
-            [
-                new(
-                    DetectHive: RegistryHive.ClassesRoot,
-                    DetectKeyPath: @"Folder\shell\pintohome",
-                    ShellSubKeyPath: @"Software\Classes\Folder\shell\pintohome",
-                    TypeLabel: "Folder"),
-                new(
-                    DetectHive: RegistryHive.ClassesRoot,
-                    DetectKeyPath: @"Drive\shell\pintohome",
-                    ShellSubKeyPath: @"Software\Classes\Drive\shell\pintohome",
-                    TypeLabel: "Drive"),
-                new(
-                    DetectHive: RegistryHive.ClassesRoot,
-                    DetectKeyPath: @"Network\shell\pintohome",
-                    ShellSubKeyPath: @"Software\Classes\Network\shell\pintohome",
-                    TypeLabel: "Network")
-            ],
+            Targets: ["Folder", "Drive", "Network"],
             IconAssetName: "windows.pintohome.svg",
             IconGlyph: "\uE718")
     ];
@@ -58,15 +34,16 @@ public static class BuiltInMenus
         foreach (var def in Definitions)
         {
             var detectedTargets = def.Targets
-                .Where(target => KeyExists(target.DetectHive, target.DetectKeyPath))
+                .Select(type => (Type: type, Path: $@"{type}\shell\{def.VerbId}"))
+                .Where(target => KeyExists(target.Path))
                 .ToArray();
 
             if (detectedTargets.Length == 0)
                 continue;
 
             var displayName = ShellResources.LoadIndirectString(def.ResourceString) ?? def.FallbackName;
-            var shellSubKeyPaths = detectedTargets.Select(t => t.ShellSubKeyPath).ToArray();
-            var types = detectedTargets.Select(t => t.TypeLabel).ToArray();
+            var shellSubKeyPaths = detectedTargets.Select(t => $@"{UserClassesRootPath}\{t.Path}").ToArray();
+            var types = detectedTargets.Select(t => t.Type == "*" ? "File: *" : t.Type).ToArray();
 
             items.Add(new BuiltInMenuItem(def.Id, displayName, def.VerbId, shellSubKeyPaths, types, def.IconAssetName, def.IconGlyph));
         }
@@ -161,12 +138,11 @@ public static class BuiltInMenus
         return subKey is { ValueCount: 0, SubKeyCount: 0 };
     }
 
-    private static bool KeyExists(RegistryHive hive, string subKeyPath)
+    private static bool KeyExists(string subKeyPath)
     {
         try
         {
-            using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Default);
-            using var subKey = baseKey.OpenSubKey(subKeyPath);
+            using var subKey = Registry.ClassesRoot.OpenSubKey(subKeyPath);
             return subKey is not null;
         }
         catch (Exception)
@@ -175,18 +151,12 @@ public static class BuiltInMenus
         }
     }
 
-    private sealed record BuiltInTarget(
-        RegistryHive DetectHive,
-        string DetectKeyPath,
-        string ShellSubKeyPath,
-        string TypeLabel);
-
     private sealed record BuiltInDefinition(
         string Id,
         string VerbId,
         string ResourceString,
         string FallbackName,
-        IReadOnlyList<BuiltInTarget> Targets,
+        string[] Targets,
         string IconAssetName,
         string IconGlyph);
 }

@@ -25,8 +25,11 @@ jobs:
         run: dotnet test --no-build --verbosity normal
       - name: Publish
         run: |
-          foreach ($runtime in 'win-x64', 'win-arm64') { 
-            dotnet publish src/Windows11ContextMenuManager --no-restore -c Release -r $runtime -p:DebugType=none -p:Version=$((git describe --tags).TrimStart('v'))
+          foreach ($runtime in 'win-x64', 'win-arm64') {
+            $assets = Join-Path $PWD "artifacts\extensions\$runtime"
+            ./scripts/build-extensions.ps1 -Runtime $runtime -OutputDir $assets
+            dotnet publish src/Windows11ContextMenuManager --no-restore -c Release -r $runtime "-p:ExtensionAssetsDir=$assets" -p:DebugType=none -p:Version=$((git describe --tags).TrimStart('v'))
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
       - name: Upload
         uses: actions/upload-artifact@v4

@@ -34,7 +34,7 @@ public partial class ItemViewModel : ObservableRecipient
 
     public IReadOnlyList<string> ContextMenuTypes { get; }
 
-    public bool HasPackageActions { get; }
+    public bool HasPackageActions => _packageExtension is not null;
 
     public Task<IImage?> Logo => _logo.Value;
 
@@ -44,13 +44,12 @@ public partial class ItemViewModel : ObservableRecipient
         Id = info.Id;
         DisplayName = info.Package.DisplayName;
         ActionTitle = info.LocalizedTitle ?? info.ContextMenus.FirstOrDefault()?.Id;
-        HeaderSuffix = ActionTitle;
+        HeaderSuffix = string.IsNullOrWhiteSpace(ActionTitle) ? null : ActionTitle;
         ContextMenuTypes = info.ContextMenus
             .Select(x => x.Type)
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x!)
             .ToArray();
-        HasPackageActions = true;
         IsEnabled = GetIsEnabled();
         _logo = new Lazy<Task<IImage?>>(() => Task.Run<IImage?>(() => LoadLogo(info)));
     }
@@ -62,7 +61,6 @@ public partial class ItemViewModel : ObservableRecipient
         DisplayName = item.DisplayName;
         ActionTitle = item.VerbId;
         ContextMenuTypes = item.Types;
-        HasPackageActions = false;
         IsEnabled = GetIsEnabled();
         _logo = new Lazy<Task<IImage?>>(() => Task.FromResult<IImage?>(
             SystemMenuIconImage.Get(item.IconAssetName, item.IconGlyph)));
@@ -82,10 +80,9 @@ public partial class ItemViewModel : ObservableRecipient
         {
             return Contains(ext.Package.FamilyName) ||
                    Contains(ext.Package.InstallPath) ||
-                   Contains(ext.ComServer.Id) ||
                    Contains(ext.ComServer.DisplayName) ||
                    Contains(ext.ComServer.Path) ||
-                   ext.ContextMenus.Any(m => Contains(m.Id) || Contains(m.Type));
+                   ext.ContextMenus.Any(m => Contains(m.Id));
         }
 
         return false;
@@ -119,12 +116,6 @@ public partial class ItemViewModel : ObservableRecipient
         });
         IsEnabled = GetIsEnabled();
         Messenger.Send(new ItemEnabledChangedMessage());
-    }
-
-    [RelayCommand]
-    private async Task CopyDisplayName(Visual sender)
-    {
-        await Copy(sender, DisplayName);
     }
 
     [RelayCommand]
@@ -165,7 +156,7 @@ public partial class ItemViewModel : ObservableRecipient
             info.ArgumentList.Add($"Remove-AppxPackage {fullName} -Confirm");
             using var process = Process.Start(info);
             await (process?.WaitForExitAsync() ?? Task.CompletedTask);
-            Messenger.Send(new ReloadMessage());
+            await Messenger.Send(new ReloadMessage()).Response;
         });
     }
 
@@ -188,11 +179,12 @@ public partial class ItemViewModel : ObservableRecipient
         return ShellIconLoader.LoadBitmapFile(info.Package.Logo);
     }
 
-    private async Task Copy(Visual sender, string text)
+    [RelayCommand]
+    private async Task CopyDisplayName(Visual sender)
     {
         if (TopLevel.GetTopLevel(sender)?.Clipboard is { } clipboard)
         {
-            await clipboard.SetTextAsync(text);
+            await clipboard.SetTextAsync(DisplayName);
             Messenger.Send(
                 new Notification("Success", "Copied to clipboard", NotificationType.Success));
         }

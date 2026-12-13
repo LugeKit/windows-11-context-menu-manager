@@ -21,21 +21,17 @@ if (-not $shouldBuild -and -not (Test-Path -LiteralPath $appPath -PathType Leaf)
     throw "App executable not found at '$appPath'. Run the script without skip-build first."
 }
 
-$runningApps = @(Get-Process -Name $appName -ErrorAction SilentlyContinue)
+$runningApps = @(Get-Process -Name $appName -ErrorAction SilentlyContinue | Where-Object Path -EQ $appPath)
 if ($runningApps.Count -gt 0) {
     $runningApps | Stop-Process -PassThru | Wait-Process -Timeout 10
 }
 
 if ($shouldBuild) {
-    $bundledExtension = Join-Path $repoRoot 'src\Windows11ContextMenuManager\Assets\Extensions\SendToDesktopShortcut.msix'
-    if (-not (Test-Path -LiteralPath $bundledExtension -PathType Leaf)) {
-        & (Join-Path $PSScriptRoot 'build-extensions.ps1')
-        if ($LASTEXITCODE -ne 0) {
-            throw "Extension build failed with exit code $LASTEXITCODE."
-        }
-    }
+    $runtime = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'win-arm64' } else { 'win-x64' }
+    $assets = Join-Path $repoRoot "artifacts\extensions\$runtime"
+    & (Join-Path $PSScriptRoot 'build-extensions.ps1') -Runtime $runtime -OutputDir $assets
 
-    & dotnet build $solutionPath --configuration Debug
+    & dotnet build $solutionPath --configuration Debug "-p:ExtensionAssetsDir=$assets"
     if ($LASTEXITCODE -ne 0) {
         throw "Build failed with exit code $LASTEXITCODE."
     }

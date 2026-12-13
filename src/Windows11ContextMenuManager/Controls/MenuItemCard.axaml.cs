@@ -37,23 +37,6 @@ public partial class MenuItemCard : UserControl
             nameof(IsExpanded),
             defaultBindingMode: BindingMode.TwoWay);
 
-    public static readonly DirectProperty<MenuItemCard, bool> HasIconProperty =
-        AvaloniaProperty.RegisterDirect<MenuItemCard, bool>(nameof(HasIcon), o => o.HasIcon);
-
-    public static readonly DirectProperty<MenuItemCard, bool> HasHeaderSuffixProperty =
-        AvaloniaProperty.RegisterDirect<MenuItemCard, bool>(nameof(HasHeaderSuffix), o => o.HasHeaderSuffix);
-
-    public static readonly DirectProperty<MenuItemCard, bool> HasCopyCommandProperty =
-        AvaloniaProperty.RegisterDirect<MenuItemCard, bool>(nameof(HasCopyCommand), o => o.HasCopyCommand);
-
-    public static readonly DirectProperty<MenuItemCard, bool> IsFooterVisibleProperty =
-        AvaloniaProperty.RegisterDirect<MenuItemCard, bool>(nameof(IsFooterVisible), o => o.IsFooterVisible);
-
-    private bool _hasIcon;
-    private bool _hasHeaderSuffix;
-    private bool _hasCopyCommand;
-    private bool _isFooterVisible;
-
     public IImage? Icon
     {
         get => GetValue(IconProperty);
@@ -108,45 +91,8 @@ public partial class MenuItemCard : UserControl
         set => SetValue(IsExpandedProperty, value);
     }
 
-    public bool HasIcon => _hasIcon;
-
-    public bool HasHeaderSuffix => _hasHeaderSuffix;
-
-    public bool HasCopyCommand => _hasCopyCommand;
-
-    public bool IsFooterVisible => _isFooterVisible;
-
-    static MenuItemCard()
-    {
-        IconProperty.Changed.AddClassHandler<MenuItemCard>((c, _) => c.UpdateHasIcon());
-        HeaderSuffixProperty.Changed.AddClassHandler<MenuItemCard>((c, _) => c.UpdateHasHeaderSuffix());
-        CopyCommandProperty.Changed.AddClassHandler<MenuItemCard>((c, _) => c.UpdateHasCopyCommand());
-        FooterContentProperty.Changed.AddClassHandler<MenuItemCard>((c, _) => c.UpdateIsFooterVisible());
-        ShowFooterProperty.Changed.AddClassHandler<MenuItemCard>((c, _) => c.UpdateIsFooterVisible());
-    }
-
     public MenuItemCard()
     {
         InitializeComponent();
-    }
-
-    private void UpdateHasIcon()
-    {
-        SetAndRaise(HasIconProperty, ref _hasIcon, Icon is not null);
-    }
-
-    private void UpdateHasHeaderSuffix()
-    {
-        SetAndRaise(HasHeaderSuffixProperty, ref _hasHeaderSuffix, !string.IsNullOrWhiteSpace(HeaderSuffix));
-    }
-
-    private void UpdateHasCopyCommand()
-    {
-        SetAndRaise(HasCopyCommandProperty, ref _hasCopyCommand, CopyCommand is not null);
-    }
-
-    private void UpdateIsFooterVisible()
-    {
-        SetAndRaise(IsFooterVisibleProperty, ref _isFooterVisible, ShowFooter && FooterContent is not null);
     }
 }

@@ -20,7 +20,7 @@ public class PackagesTests
     public async Task AnalyzeManifestTest(string name, ExtensionExpected[] expected)
     {
         var installPath = Path.Join("Data", name);
-        var pkg = new Pkg(name, name, name, name, name, installPath, new Version());
+        var pkg = new Pkg(name, name, name, name, installPath, new Version());
 
         var res = (await Packages.AnalyzeManifest(pkg, false)).ToDictionary(x => x.Id, x => x);
 
