@@ -1,5 +1,6 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:notifications="using:Avalonia.Controls.Notifications">
   <Design.PreviewWith>
     <Border Padding="20">
       <!-- Add Controls for Previewer Here -->
@@ -13,6 +14,26 @@
             Value="Bottom" />
     <Setter Property="HorizontalAlignment"
             Value="Center" />
+  </Style>
+
+  <Style Selector="NotificationCard:success /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="ContentTemplate">
+      <DataTemplate DataType="notifications:INotification">
+        <StackPanel Margin="12"
+                    Spacing="8"
+                    TextElement.Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}">
+          <TextBlock Text="{Binding Title}"
+                     FontWeight="Bold"
+                     HorizontalAlignment="Center"
+                     TextAlignment="Center" />
+          <TextBlock Text="{Binding Message}"
+                     MaxHeight="80"
+                     HorizontalAlignment="Center"
+                     TextAlignment="Center"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </DataTemplate>
+    </Setter>
   </Style>
 
   <Style Selector="Button.icon-button">

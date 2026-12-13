@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -38,7 +39,7 @@ public static partial class ShellResources
         return CleanDisplayText(text);
     }
 
-    public static unsafe string? TryGetExplorerCommandTitle(string clsidText)
+    public static unsafe ExplorerCommandMetadata? TryGetExplorerCommandMetadata(string clsidText)
     {
         if (!Guid.TryParse(clsidText, out var clsid))
             return null;
@@ -54,31 +55,73 @@ public static partial class ShellResources
 
         try
         {
+            var title = CleanDisplayText(ReadExplorerCommandString(commandPtr, vtableIndex: 3));
+            var icon = ParseIconLocation(ReadExplorerCommandString(commandPtr, vtableIndex: 4));
+
+            if (title is null && icon is null)
+                return null;
+
+            return new ExplorerCommandMetadata(title, icon);
+        }
+        finally
+        {
+            Marshal.Release(commandPtr);
+        }
+    }
+
+    private static unsafe string? ReadExplorerCommandString(nint commandPtr, int vtableIndex)
+    {
+        try
+        {
             var vtable = *(nint**)commandPtr;
-            var getTitle = (delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)vtable[3];
-            nint titlePtr = nint.Zero;
-            var titleHr = getTitle(commandPtr, nint.Zero, &titlePtr);
-            if (titleHr != 0 || titlePtr == nint.Zero)
+            var getter = (delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)vtable[vtableIndex];
+            nint resultPtr = nint.Zero;
+            var hr = getter(commandPtr, nint.Zero, &resultPtr);
+            if (hr != 0 || resultPtr == nint.Zero)
                 return null;
 
             try
             {
-                var raw = Marshal.PtrToStringUni(titlePtr);
-                return CleanDisplayText(raw);
+                return Marshal.PtrToStringUni(resultPtr);
             }
             finally
             {
-                Marshal.FreeCoTaskMem(titlePtr);
+                Marshal.FreeCoTaskMem(resultPtr);
             }
         }
         catch (Exception)
         {
             return null;
         }
-        finally
+    }
+
+    internal static IconLocation? ParseIconLocation(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+
+        var text = raw.Trim();
+        int? resourceIndex = null;
+
+        var lastComma = text.LastIndexOf(',');
+        if (lastComma > 0 && int.TryParse(
+                text[(lastComma + 1)..].Trim(),
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var parsedIndex))
         {
-            Marshal.Release(commandPtr);
+            resourceIndex = parsedIndex;
+            text = text[..lastComma].Trim();
         }
+
+        text = text.Trim('"').Trim();
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+
+        var expandedPath = Environment.ExpandEnvironmentVariables(text).Replace('/', '\\');
+        return string.IsNullOrWhiteSpace(expandedPath)
+            ? null
+            : new IconLocation(expandedPath, resourceIndex);
     }
 
     internal static string? CleanDisplayText(string? text)
@@ -100,3 +143,7 @@ public static partial class ShellResources
     [GeneratedRegex(@"\(&[A-Za-z0-9]\)")]
     private static partial Regex ParenthesizedAcceleratorRegex();
 }
+
+public sealed record IconLocation(string FilePath, int? ResourceIndex);
+
+public sealed record ExplorerCommandMetadata(string? Title, IconLocation? Icon);

@@ -76,7 +76,7 @@ public partial class ExtensionToolViewModel : ObservableRecipient
                 await ExtensionPackages.InstallAsync(Spec);
                 Messenger.Send(new Notification(
                     "Success",
-                    $"{DisplayName} installed",
+                    $"[ {DisplayName} ] Installed",
                     NotificationType.Success));
                 Messenger.Send(new ReloadMessage());
             });
@@ -106,7 +106,7 @@ public partial class ExtensionToolViewModel : ObservableRecipient
                 await ExtensionPackages.UninstallAsync(fullName);
                 Messenger.Send(new Notification(
                     "Success",
-                    $"{DisplayName} uninstalled",
+                    $"[ {DisplayName} ] Uninstalled",
                     NotificationType.Success));
                 Messenger.Send(new ReloadMessage());
             });

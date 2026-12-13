@@ -57,9 +57,15 @@ public static class Packages
             (index, _) =>
             {
                 var ext = result[index];
-                var localizedTitle = ShellResources.TryGetExplorerCommandTitle(ext.Id);
-                if (localizedTitle is not null)
-                    result[index] = ext with { LocalizedTitle = localizedTitle };
+                var metadata = ShellResources.TryGetExplorerCommandMetadata(ext.Id);
+                if (metadata is not null)
+                {
+                    result[index] = ext with
+                    {
+                        LocalizedTitle = metadata.Title ?? ext.LocalizedTitle,
+                        CommandIcon = metadata.Icon ?? ext.CommandIcon
+                    };
+                }
                 return ValueTask.CompletedTask;
             });
         return result;
@@ -170,4 +176,5 @@ public record Extension(
     Pkg Package,
     List<ContextMenu> ContextMenus,
     ComServer ComServer,
-    string? LocalizedTitle = null);
+    string? LocalizedTitle = null,
+    IconLocation? CommandIcon = null);

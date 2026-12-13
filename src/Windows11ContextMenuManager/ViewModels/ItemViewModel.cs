@@ -56,7 +56,7 @@ public partial class ItemViewModel : ObservableRecipient
         HasPackageActions = true;
         HasLogo = true;
         IsEnabled = GetIsEnabled();
-        _logo = new Lazy<Task<Bitmap?>>(() => Task.Run(() => LoadLogo(info.Package.Logo)));
+        _logo = new Lazy<Task<Bitmap?>>(() => Task.Run(() => LoadLogo(info)));
     }
 
     public ItemViewModel(BuiltInMenuItem item)
@@ -118,7 +118,7 @@ public partial class ItemViewModel : ObservableRecipient
 
             Messenger.Send(new Notification(
                 "Success",
-                $"{DisplayName} context menu {(IsEnabled ? "enabled" : "disabled")}",
+                $"[ {DisplayName} ] {(IsEnabled ? "Enabled" : "Disabled")}",
                 NotificationType.Success));
         });
         IsEnabled = GetIsEnabled();
@@ -181,16 +181,15 @@ public partial class ItemViewModel : ObservableRecipient
         return !Blocks.GetScopes().Any(x => x.Contains(Id));
     }
 
-    private static Bitmap? LoadLogo(string logoPath)
+    private static Bitmap? LoadLogo(Extension info)
     {
-        try
+        if (info.CommandIcon is { } commandIcon &&
+            ShellIconLoader.LoadFromLocation(commandIcon) is { } commandBitmap)
         {
-            return new Bitmap(logoPath);
+            return commandBitmap;
         }
-        catch (Exception)
-        {
-            return null;
-        }
+
+        return ShellIconLoader.LoadBitmapFile(info.Package.Logo);
     }
 
     private async Task Copy(Visual sender, string text)
