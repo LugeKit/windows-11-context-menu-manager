@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,7 +16,7 @@ public partial class ItemViewModel : ObservableRecipient
 {
     private readonly Extension? _packageExtension;
     private readonly BuiltInMenuItem? _builtInItem;
-    private readonly Lazy<Task<Bitmap?>> _logo;
+    private readonly Lazy<Task<IImage?>> _logo;
 
     [ObservableProperty]
     private bool _isEnabled;
@@ -35,9 +36,7 @@ public partial class ItemViewModel : ObservableRecipient
 
     public bool HasPackageActions { get; }
 
-    public bool HasLogo { get; }
-
-    public Task<Bitmap?> Logo => _logo.Value;
+    public Task<IImage?> Logo => _logo.Value;
 
     public ItemViewModel(Extension info)
     {
@@ -52,9 +51,8 @@ public partial class ItemViewModel : ObservableRecipient
             .Select(x => x!)
             .ToArray();
         HasPackageActions = true;
-        HasLogo = true;
         IsEnabled = GetIsEnabled();
-        _logo = new Lazy<Task<Bitmap?>>(() => Task.Run(() => LoadLogo(info)));
+        _logo = new Lazy<Task<IImage?>>(() => Task.Run<IImage?>(() => LoadLogo(info)));
     }
 
     public ItemViewModel(BuiltInMenuItem item)
@@ -65,9 +63,9 @@ public partial class ItemViewModel : ObservableRecipient
         ActionTitle = item.VerbId;
         ContextMenuTypes = item.Types;
         HasPackageActions = false;
-        HasLogo = false;
         IsEnabled = GetIsEnabled();
-        _logo = new Lazy<Task<Bitmap?>>(() => Task.FromResult<Bitmap?>(null));
+        _logo = new Lazy<Task<IImage?>>(() => Task.FromResult<IImage?>(
+            SystemMenuIconImage.Get(item.IconAssetName, item.IconGlyph)));
     }
 
     public bool MatchesSearch(string search)
