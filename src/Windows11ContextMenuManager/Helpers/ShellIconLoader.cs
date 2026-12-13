@@ -8,7 +8,7 @@ namespace Windows11ContextMenuManager.Helpers;
 
 public static partial class ShellIconLoader
 {
-    private const int DefaultTargetSize = 80;
+    private const int DefaultIconSize = 48;
     private const uint InvalidIconCount = 0xFFFFFFFF;
     private const uint BiRgb = 0;
     private const uint DibRgbColors = 0;
@@ -52,7 +52,7 @@ public static partial class ShellIconLoader
     [LibraryImport("gdi32.dll")]
     private static partial int DeleteObject(nint hObject);
 
-    public static Bitmap? LoadFromLocation(IconLocation location, int targetSize = DefaultTargetSize)
+    public static Bitmap? LoadFromLocation(IconLocation location, int iconSize = DefaultIconSize)
     {
         if (!File.Exists(location.FilePath))
             return null;
@@ -60,7 +60,7 @@ public static partial class ShellIconLoader
         if (location.ResourceIndex is null && IsDirectImageFile(location.FilePath))
             return LoadBitmapFile(location.FilePath);
 
-        var extracted = ExtractIconBitmap(location.FilePath, location.ResourceIndex ?? 0, targetSize);
+        var extracted = ExtractIconBitmap(location.FilePath, location.ResourceIndex ?? 0, iconSize);
         if (extracted is not null)
             return extracted;
 
@@ -95,7 +95,7 @@ public static partial class ShellIconLoader
             || ext.Equals(".webp", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static unsafe Bitmap? ExtractIconBitmap(string filePath, int iconIndex, int targetSize)
+    private static unsafe Bitmap? ExtractIconBitmap(string filePath, int iconIndex, int iconSize)
     {
         nint hIcon = nint.Zero;
         uint iconId = 0;
@@ -103,8 +103,8 @@ public static partial class ShellIconLoader
         var count = PrivateExtractIconsW(
             filePath,
             iconIndex,
-            targetSize,
-            targetSize,
+            iconSize,
+            iconSize,
             &hIcon,
             &iconId,
             1,

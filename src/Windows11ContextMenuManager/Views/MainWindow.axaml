@@ -175,8 +175,8 @@
                                   <Grid Width="40"
                                         Height="40"
                                         Margin="8,4">
-                                    <Image Width="40"
-                                           Height="40"
+                                    <Image Width="20"
+                                           Height="20"
                                            Source="{Binding Logo^}"
                                            IsVisible="{Binding HasLogo}" />
                                     <PathIcon Width="22"
