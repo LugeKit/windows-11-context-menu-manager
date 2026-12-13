@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Windows11ContextMenuManager.ViewModels"
+        xmlns:controls="using:Windows11ContextMenuManager.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        x:Class="Windows11ContextMenuManager.Views.AddExtensionWindow"
+        x:DataType="vm:ExtensionsTabViewModel"
+        Icon="/Assets/icon.ico"
+        Title="Add Extension"
+        Width="520"
+        Height="360"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        TransparencyLevelHint="Mica,AcrylicBlur"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="34"
+        RenderOptions.BitmapInterpolationMode="HighQuality">
+
+  <Window.Styles>
+    <Style Selector="Window[ActualTransparencyLevel=Mica]">
+      <Setter Property="Background"
+              Value="Transparent" />
+      <Style Selector="^[IsActive=False]">
+        <Setter Property="Background"
+                Value="{DynamicResource ControlFillColorDefaultBrush}" />
+      </Style>
+    </Style>
+    <Style Selector="Window[ActualTransparencyLevel=AcrylicBlur]">
+      <Setter Property="Background"
+              Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+      <Style Selector="^[IsActive=False]">
+        <Setter Property="Background"
+                Value="{DynamicResource ControlFillColorDefaultBrush}" />
+      </Style>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="34,*">
+    <DockPanel IsHitTestVisible="False">
+      <Image Source="/Assets/icon.ico"
+             Width="16"
+             Height="16"
+             Margin="8,0" />
+      <TextBlock Text="Add Extension"
+                 FontSize="12"
+                 VerticalAlignment="Center" />
+    </DockPanel>
+
+    <ScrollViewer Grid.Row="1"
+                  Padding="16,8,16,16">
+      <ItemsControl ItemsSource="{Binding AllTools}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:ExtensionToolViewModel">
+            <controls:ExtensionCard Margin="0,0,0,8"
+                                    Icon="{Binding Logo}"
+                                    Title="{Binding DisplayName}"
+                                    Targets="{Binding TargetsText}">
+              <controls:ExtensionCard.ActionContent>
+                <Button Content="{Binding InstallButtonText}"
+                        Command="{Binding InstallCommand}"
+                        IsEnabled="{Binding CanInstall}"
+                        MinWidth="84"
+                        HorizontalContentAlignment="Center" />
+              </controls:ExtensionCard.ActionContent>
+            </controls:ExtensionCard>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</Window>

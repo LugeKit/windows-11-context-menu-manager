@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Windows11ContextMenuManager.ViewModels"
+        xmlns:controls="using:Windows11ContextMenuManager.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -46,7 +47,7 @@
     </Style>
   </Window.Styles>
 
-  <Grid RowDefinitions="34,Auto,*">
+  <Grid RowDefinitions="34,*">
     <DockPanel IsHitTestVisible="False">
       <Image Source="/Assets/icon.ico"
              Width="16"
@@ -58,219 +59,282 @@
                  VerticalAlignment="Center" />
     </DockPanel>
 
-    <Border Grid.Row="1"
-            Padding="16,4,16,16"
-            MaxWidth="1000">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <Button Command="{Binding LoadCommand}"
-                Classes="icon-button"
-                ToolTip.Tip="{Binding LoadElapsed, StringFormat='Refresh ({0}ms)'}">
-          <PathIcon Data="{StaticResource ArrowClockwise}" />
-        </Button>
+    <TabControl Grid.Row="1"
+                Classes="main-tabs"
+                SelectedIndex="{Binding SelectedTabIndex}">
+      <TabItem Header="Context Menus">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0"
+                  Padding="16,8,16,12"
+                  MaxWidth="1000">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Button Command="{Binding LoadCommand}"
+                      Classes="icon-button"
+                      ToolTip.Tip="{Binding LoadElapsed, StringFormat='Refresh ({0}ms)'}">
+                <PathIcon Data="{StaticResource ArrowClockwise}" />
+              </Button>
 
-        <TextBox Grid.Column="1"
-                 Text="{Binding Search}"
-                 MaxWidth="500"
-                 Margin="16,0"
-                 Watermark="Search"
-                 Classes="clearButton">
-          <TextBox.InnerLeftContent>
-            <PathIcon Data="{StaticResource Search}"
-                      Width="16"
-                      Margin="8,0,0,0" />
-          </TextBox.InnerLeftContent>
-        </TextBox>
+              <TextBox Grid.Column="1"
+                       Text="{Binding Search}"
+                       MaxWidth="500"
+                       Margin="16,0"
+                       Watermark="Search"
+                       Classes="clearButton">
+                <TextBox.InnerLeftContent>
+                  <PathIcon Data="{StaticResource Search}"
+                            Width="16"
+                            Margin="8,0,0,0" />
+                </TextBox.InnerLeftContent>
+              </TextBox>
 
-        <DockPanel Grid.Column="2">
-          <Label Target="ScopeComboBox"
-                 VerticalAlignment="Center"
-                 Margin="0,0,4,0">
-            Disable for
-          </Label>
-          <ComboBox Name="ScopeComboBox"
-                    SelectedValue="{Binding Scope}"
-                    ItemsSource="{Binding Scopes}"
-                    SelectedValueBinding="{Binding $self.((vm:BlockScopeItem)DataContext).Value}">
-            <ComboBox.Styles>
-              <Style Selector="ComboBoxItem">
-                <Setter Property="IsEnabled"
-                        Value="{Binding IsEnabled}"
-                        x:DataType="vm:BlockScopeItem" />
-              </Style>
-            </ComboBox.Styles>
-            <ComboBox.ItemTemplate>
-              <DataTemplate DataType="vm:BlockScopeItem">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="{Binding Name}" />
-                  <PathIcon IsVisible="{Binding !IsEnabled}"
-                            Data="{StaticResource WindowShield}"
-                            Margin="8,0,0,0"
-                            Foreground="{DynamicResource SystemBaseLowColor}" />
-                </StackPanel>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-
-          <StackPanel Margin="16,0,0,0">
-            <Button Command="{Binding CollapseAllCommand}"
-                    Classes="icon-button"
-                    ToolTip.Tip="Collapse All">
-              <PathIcon Data="{StaticResource ButtonSpinnerIncreaseButtonIcon}"
-                        Height="5" />
-            </Button>
-            <Button Command="{Binding ExpandAllCommand}"
-                    Classes="icon-button"
-                    ToolTip.Tip="Expand All">
-              <PathIcon Data="{StaticResource ButtonSpinnerDecreaseButtonIcon}"
-                        Height="5" />
-            </Button>
-          </StackPanel>
-        </DockPanel>
-      </Grid>
-    </Border>
-
-    <ScrollViewer Grid.Row="2"
-                  IsEnabled="{Binding !LoadCommand.IsRunning}">
-      <Grid MaxWidth="1000">
-        <ItemsControl ItemsSource="{Binding Sections}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="vm:MenuSectionViewModel">
-              <Expander HorizontalAlignment="Stretch"
-                        Margin="16,0,16,8"
-                        Classes="section-expander"
-                        IsVisible="{Binding HasItems}"
-                        IsExpanded="{Binding IsExpanded}">
-                <Expander.Header>
-                  <TextBlock VerticalAlignment="Center">
-                    <Run Text="{Binding Title}"
-                         FontWeight="SemiBold"
-                         FontSize="15" />
-                    <Run Text=" " />
-                    <Run Text="{Binding Count, StringFormat='({0})'}"
-                         FontSize="13"
-                         Foreground="{DynamicResource SystemBaseMediumColor}" />
-                  </TextBlock>
-                </Expander.Header>
-
-                <ItemsControl ItemsSource="{Binding DisplayItems}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="vm:ItemViewModel">
-                      <Expander HorizontalAlignment="Stretch"
-                                Margin="0,0,0,8"
-                                IsExpanded="{Binding IsExpanded}">
-                        <Expander.Styles>
-                          <Style Selector="ToggleButton#ExpanderHeader">
-                            <Setter Property="Padding"
-                                    Value="0" />
-                          </Style>
-                        </Expander.Styles>
-                        <Expander.Header>
-                          <Grid ColumnDefinitions="Auto,*,Auto">
-                            <Grid Width="40"
-                                  Height="40"
-                                  Margin="8,4">
-                              <Image Width="40"
-                                     Height="40"
-                                     Source="{Binding Logo^}"
-                                     IsVisible="{Binding HasLogo}" />
-                              <PathIcon Width="22"
-                                        Height="22"
-                                        Data="{StaticResource SystemMenu}"
-                                        Foreground="{DynamicResource SystemBaseMediumColor}"
-                                        IsVisible="{Binding !HasLogo}" />
-                            </Grid>
-                            <StackPanel Grid.Column="1"
-                                        Margin="0,6">
-                              <DockPanel>
-                                <TextBlock Text="{Binding DisplayName}"
-                                           FontWeight="Medium"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" />
-                                <Button Command="{Binding CopyDisplayNameCommand}"
-                                        CommandParameter="{Binding $self}"
-                                        Classes="icon-button"
-                                        Padding="4"
-                                        VerticalAlignment="Center"
-                                        ToolTip.Tip="Copy">
-                                  <PathIcon Data="{StaticResource Copy}"
-                                            Width="10"
-                                            Height="10"
-                                            Foreground="{DynamicResource SystemBaseLowColor}" />
-                                </Button>
-                                <TextBlock Text="{Binding HeaderSuffix, StringFormat='∣ {0}'}"
-                                           Classes="caption"
-                                           FontWeight="Normal"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           IsVisible="{Binding HasHeaderSuffix}" />
-                              </DockPanel>
-                              <DockPanel>
-                                <TextBlock Text="{Binding SecondaryText}"
-                                           Classes="caption"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" />
-                                <Button Command="{Binding CopyFamilyNameCommand}"
-                                        CommandParameter="{Binding $self}"
-                                        Classes="icon-button"
-                                        Padding="4"
-                                        VerticalAlignment="Center"
-                                        ToolTip.Tip="Copy"
-                                        IsVisible="{Binding HasFamilyName}">
-                                  <PathIcon Data="{StaticResource Copy}"
-                                            Width="10"
-                                            Height="10"
-                                            Foreground="{DynamicResource SystemBaseLowColor}" />
-                                </Button>
-                              </DockPanel>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="2"
-                                          IsChecked="{Binding IsEnabled}"
-                                          Command="{Binding UpdateIsEnabledCommand}" />
-                          </Grid>
-                        </Expander.Header>
-                        <StackPanel>
-                          <ItemsControl ItemsSource="{Binding ContextMenuTypes}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="x:String">
-                                <TextBlock Text="{Binding}"
-                                           FontSize="12" />
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                          <StackPanel IsVisible="{Binding HasPackageActions}">
-                            <Rectangle HorizontalAlignment="Stretch"
-                                       Fill="{DynamicResource ControlElevationBorderBrush}"
-                                       Height="1"
-                                       Margin="-16,16" />
-                            <DockPanel>
-                              <Button Content="Open file location"
-                                      Command="{Binding OpenFileLocationCommand}" />
-                              <Button Content="App settings"
-                                      Command="{Binding AppSettingsCommand}"
-                                      Margin="8,0,0,0" />
-                              <Button Content="Microsoft Store"
-                                      Command="{Binding MicrosoftStoreCommand}"
-                                      Margin="8,0,0,0" />
-                              <Button Content="Uninstall"
-                                      Command="{Binding UninstallCommand}"
-                                      Margin="8,0,0,0" />
-                            </DockPanel>
-                          </StackPanel>
-                        </StackPanel>
-                      </Expander>
+              <DockPanel Grid.Column="2">
+                <Label Target="ScopeComboBox"
+                       VerticalAlignment="Center"
+                       Margin="0,0,4,0">
+                  Disable for
+                </Label>
+                <ComboBox Name="ScopeComboBox"
+                          SelectedValue="{Binding Scope}"
+                          ItemsSource="{Binding Scopes}"
+                          SelectedValueBinding="{Binding $self.((vm:BlockScopeItem)DataContext).Value}">
+                  <ComboBox.Styles>
+                    <Style Selector="ComboBoxItem">
+                      <Setter Property="IsEnabled"
+                              Value="{Binding IsEnabled}"
+                              x:DataType="vm:BlockScopeItem" />
+                    </Style>
+                  </ComboBox.Styles>
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate DataType="vm:BlockScopeItem">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Name}" />
+                        <PathIcon IsVisible="{Binding !IsEnabled}"
+                                  Data="{StaticResource WindowShield}"
+                                  Margin="8,0,0,0"
+                                  Foreground="{DynamicResource SystemBaseLowColor}" />
+                      </StackPanel>
                     </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </Expander>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
 
-        <TextBlock Text="No Items Found."
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   IsVisible="{Binding IsEmpty}" />
-      </Grid>
-    </ScrollViewer>
+                <StackPanel Margin="16,0,0,0">
+                  <Button Command="{Binding CollapseAllCommand}"
+                          Classes="icon-button"
+                          ToolTip.Tip="Collapse All">
+                    <PathIcon Data="{StaticResource ButtonSpinnerIncreaseButtonIcon}"
+                              Height="5" />
+                  </Button>
+                  <Button Command="{Binding ExpandAllCommand}"
+                          Classes="icon-button"
+                          ToolTip.Tip="Expand All">
+                    <PathIcon Data="{StaticResource ButtonSpinnerDecreaseButtonIcon}"
+                              Height="5" />
+                  </Button>
+                </StackPanel>
+              </DockPanel>
+            </Grid>
+          </Border>
+
+          <ScrollViewer Grid.Row="1"
+                        IsEnabled="{Binding !LoadCommand.IsRunning}">
+            <Grid MaxWidth="1000">
+              <ItemsControl ItemsSource="{Binding Sections}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:MenuSectionViewModel">
+                    <Expander HorizontalAlignment="Stretch"
+                              Margin="16,0,16,8"
+                              Classes="section-expander"
+                              IsVisible="{Binding HasItems}"
+                              IsExpanded="{Binding IsExpanded}">
+                      <Expander.Header>
+                        <TextBlock VerticalAlignment="Center">
+                          <Run Text="{Binding Title}"
+                               FontWeight="SemiBold"
+                               FontSize="15" />
+                          <Run Text=" " />
+                          <Run Text="{Binding Count, StringFormat='({0})'}"
+                               FontSize="13"
+                               Foreground="{DynamicResource SystemBaseMediumColor}" />
+                        </TextBlock>
+                      </Expander.Header>
+
+                      <ItemsControl ItemsSource="{Binding DisplayItems}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="vm:ItemViewModel">
+                            <Expander HorizontalAlignment="Stretch"
+                                      Margin="0,0,0,8"
+                                      IsExpanded="{Binding IsExpanded}">
+                              <Expander.Styles>
+                                <Style Selector="ToggleButton#ExpanderHeader">
+                                  <Setter Property="Padding"
+                                          Value="0" />
+                                </Style>
+                              </Expander.Styles>
+                              <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                  <Grid Width="40"
+                                        Height="40"
+                                        Margin="8,4">
+                                    <Image Width="40"
+                                           Height="40"
+                                           Source="{Binding Logo^}"
+                                           IsVisible="{Binding HasLogo}" />
+                                    <PathIcon Width="22"
+                                              Height="22"
+                                              Data="{StaticResource SystemMenu}"
+                                              Foreground="{DynamicResource SystemBaseMediumColor}"
+                                              IsVisible="{Binding !HasLogo}" />
+                                  </Grid>
+                                  <StackPanel Grid.Column="1"
+                                              Margin="0,6">
+                                    <DockPanel>
+                                      <TextBlock Text="{Binding DisplayName}"
+                                                 FontWeight="Medium"
+                                                 VerticalAlignment="Center"
+                                                 TextTrimming="CharacterEllipsis" />
+                                      <Button Command="{Binding CopyDisplayNameCommand}"
+                                              CommandParameter="{Binding $self}"
+                                              Classes="icon-button"
+                                              Padding="4"
+                                              VerticalAlignment="Center"
+                                              ToolTip.Tip="Copy">
+                                        <PathIcon Data="{StaticResource Copy}"
+                                                  Width="10"
+                                                  Height="10"
+                                                  Foreground="{DynamicResource SystemBaseLowColor}" />
+                                      </Button>
+                                      <TextBlock Text="{Binding HeaderSuffix, StringFormat='∣ {0}'}"
+                                                 Classes="caption"
+                                                 FontWeight="Normal"
+                                                 VerticalAlignment="Center"
+                                                 TextTrimming="CharacterEllipsis"
+                                                 IsVisible="{Binding HasHeaderSuffix}" />
+                                    </DockPanel>
+                                    <DockPanel>
+                                      <TextBlock Text="{Binding SecondaryText}"
+                                                 Classes="caption"
+                                                 VerticalAlignment="Center"
+                                                 TextTrimming="CharacterEllipsis" />
+                                      <Button Command="{Binding CopyFamilyNameCommand}"
+                                              CommandParameter="{Binding $self}"
+                                              Classes="icon-button"
+                                              Padding="4"
+                                              VerticalAlignment="Center"
+                                              ToolTip.Tip="Copy"
+                                              IsVisible="{Binding HasFamilyName}">
+                                        <PathIcon Data="{StaticResource Copy}"
+                                                  Width="10"
+                                                  Height="10"
+                                                  Foreground="{DynamicResource SystemBaseLowColor}" />
+                                      </Button>
+                                    </DockPanel>
+                                  </StackPanel>
+                                  <ToggleSwitch Grid.Column="2"
+                                                IsChecked="{Binding IsEnabled}"
+                                                Command="{Binding UpdateIsEnabledCommand}" />
+                                </Grid>
+                              </Expander.Header>
+                              <StackPanel>
+                                <ItemsControl ItemsSource="{Binding ContextMenuTypes}">
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                      <TextBlock Text="{Binding}"
+                                                 FontSize="12" />
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel IsVisible="{Binding HasPackageActions}">
+                                  <Rectangle HorizontalAlignment="Stretch"
+                                             Fill="{DynamicResource ControlElevationBorderBrush}"
+                                             Height="1"
+                                             Margin="-16,16" />
+                                  <DockPanel>
+                                    <Button Content="Open file location"
+                                            Command="{Binding OpenFileLocationCommand}" />
+                                    <Button Content="App settings"
+                                            Command="{Binding AppSettingsCommand}"
+                                            Margin="8,0,0,0" />
+                                    <Button Content="Microsoft Store"
+                                            Command="{Binding MicrosoftStoreCommand}"
+                                            Margin="8,0,0,0" />
+                                    <Button Content="Uninstall"
+                                            Command="{Binding UninstallCommand}"
+                                            Margin="8,0,0,0" />
+                                  </DockPanel>
+                                </StackPanel>
+                              </StackPanel>
+                            </Expander>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Expander>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <TextBlock Text="No Items Found."
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding IsEmpty}" />
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Extensions">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0"
+                  Padding="16,8,16,12"
+                  MaxWidth="1000">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Button Command="{Binding LoadCommand}"
+                      Classes="icon-button"
+                      ToolTip.Tip="{Binding LoadElapsed, StringFormat='Refresh ({0}ms)'}">
+                <PathIcon Data="{StaticResource ArrowClockwise}" />
+              </Button>
+
+              <Button Grid.Column="2"
+                      Click="OnAddExtensionClick"
+                      Classes="icon-button"
+                      ToolTip.Tip="Add Extension">
+                <PathIcon Data="{StaticResource Add}"
+                          Width="16"
+                          Height="16" />
+              </Button>
+            </Grid>
+          </Border>
+
+          <ScrollViewer Grid.Row="1"
+                        IsEnabled="{Binding !LoadCommand.IsRunning}">
+            <Grid MaxWidth="1000"
+                  Margin="16,0,16,16">
+              <ItemsControl ItemsSource="{Binding ExtensionsTab.InstalledTools}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:ExtensionToolViewModel">
+                    <controls:ExtensionCard Margin="0,0,0,8"
+                                            Icon="{Binding Logo}"
+                                            Title="{Binding DisplayName}"
+                                            Targets="{Binding TargetsText}">
+                      <controls:ExtensionCard.ActionContent>
+                        <Button Content="Uninstall"
+                                Command="{Binding UninstallCommand}"
+                                IsEnabled="{Binding CanUninstall}"
+                                MinWidth="84"
+                                HorizontalContentAlignment="Center" />
+                      </controls:ExtensionCard.ActionContent>
+                    </controls:ExtensionCard>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <TextBlock Text="No Extensions Installed."
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding ExtensionsTab.IsEmpty}" />
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+    </TabControl>
   </Grid>
 </Window>
