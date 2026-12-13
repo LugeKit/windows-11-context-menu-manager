@@ -61,6 +61,10 @@ internal static partial class NativeCom
     public const uint WmQuit = 0x0012;
     public const uint SigdnFileSysPath = 0x80058000;
 
+    private const uint RrfRtRegDword = 0x00000010;
+    private const string PersonalizeSubKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private static readonly nint HkeyCurrentUser = new(unchecked((int)0x80000001));
+
     public static readonly Guid IidIUnknown = new("00000000-0000-0000-C000-000000000046");
     public static readonly Guid IidIExplorerCommand = new("a08ce4d0-fa25-44ab-b57c-c7b1c323e0b9");
     public static readonly Guid ClsidShellLink = new("00021401-0000-0000-C000-000000000046");
@@ -120,6 +124,31 @@ internal static partial class NativeCom
 
     [LibraryImport("kernel32.dll")]
     public static partial uint GetCurrentThreadId();
+
+    [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int RegGetValueW(
+        nint hkey,
+        string lpSubKey,
+        string lpValue,
+        uint dwFlags,
+        out uint pdwType,
+        out uint pvData,
+        ref uint pcbData);
+
+    public static bool IsSystemDarkMode()
+    {
+        uint dataSize = sizeof(uint);
+        var status = RegGetValueW(
+            HkeyCurrentUser,
+            PersonalizeSubKey,
+            "AppsUseLightTheme",
+            RrfRtRegDword,
+            out _,
+            out var value,
+            ref dataSize);
+
+        return status == 0 && value == 0;
+    }
 
     public static unsafe List<string> ExtractFileSystemPaths(nint shellItemArrayPtr)
     {

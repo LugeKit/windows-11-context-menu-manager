@@ -7,7 +7,8 @@ public sealed record BuiltInExtensionSpec(
     string DisplayName,
     string[] ContextMenuTypes,
     Uri PackageAssetUri,
-    Uri? IconAssetUri);
+    Uri? IconAssetUri,
+    Uri? DarkIconAssetUri = null);
 
 public static class BuiltInExtensions
 {
@@ -20,6 +21,7 @@ public static class BuiltInExtensions
             DisplayName: "Send to Desktop",
             ContextMenuTypes: ["File: *", "Directory"],
             PackageAssetUri: new Uri("avares://Windows11ContextMenuManager/Assets/Extensions/SendToDesktopShortcut.msix"),
-            IconAssetUri: new Uri("avares://Windows11ContextMenuManager/Assets/Extensions/SendToDesktopShortcut.png"))
+            IconAssetUri: new Uri("avares://Windows11ContextMenuManager/Assets/Extensions/SendToDesktopShortcut.png"),
+            DarkIconAssetUri: new Uri("avares://Windows11ContextMenuManager/Assets/Extensions/SendToDesktopShortcut-dark.png"))
     ];
 }

@@ -211,6 +211,10 @@ foreach ($extDir in $extensionDirs) {
             if (Test-Path -LiteralPath $logoSrc) {
                 Copy-Item -LiteralPath $logoSrc -Destination (Join-Path $outputDir "$extName.png") -Force
             }
+            $darkLogoSrc = Join-Path $extAssetsDir 'Square150x150Logo-dark.png'
+            if (Test-Path -LiteralPath $darkLogoSrc) {
+                Copy-Item -LiteralPath $darkLogoSrc -Destination (Join-Path $outputDir "$extName-dark.png") -Force
+            }
         }
 
         $manifestContent = Get-Content -LiteralPath $manifestTemplate -Raw -Encoding UTF8

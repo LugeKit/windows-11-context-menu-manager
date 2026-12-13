@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls.Notifications;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -11,7 +13,8 @@ namespace Windows11ContextMenuManager.ViewModels;
 
 public partial class ExtensionToolViewModel : ObservableRecipient
 {
-    private readonly Lazy<Bitmap?> _logo;
+    private readonly Lazy<Bitmap?> _lightLogo;
+    private readonly Lazy<Bitmap?> _darkLogo;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInstall))]
@@ -35,7 +38,9 @@ public partial class ExtensionToolViewModel : ObservableRecipient
 
     public IReadOnlyList<string> ContextMenuTypes => Spec.ContextMenuTypes;
 
-    public Bitmap? Logo => _logo.Value;
+    public Bitmap? Logo => IsDarkTheme()
+        ? (_darkLogo.Value ?? _lightLogo.Value)
+        : (_lightLogo.Value ?? _darkLogo.Value);
 
     public bool CanInstall => !IsInstalled && !IsBusy;
 
@@ -46,7 +51,11 @@ public partial class ExtensionToolViewModel : ObservableRecipient
     public ExtensionToolViewModel(BuiltInExtensionSpec spec)
     {
         Spec = spec;
-        _logo = new Lazy<Bitmap?>(() => LoadLogo(spec.IconAssetUri));
+        _lightLogo = new Lazy<Bitmap?>(() => LoadLogo(spec.IconAssetUri));
+        _darkLogo = new Lazy<Bitmap?>(() => LoadLogo(spec.DarkIconAssetUri));
+
+        if (Application.Current is { } app)
+            app.ActualThemeVariantChanged += OnThemeVariantChanged;
     }
 
     public void UpdateInstalledState(InstalledExtensionPackage? installed)
@@ -115,6 +124,14 @@ public partial class ExtensionToolViewModel : ObservableRecipient
             UninstallCommand.NotifyCanExecuteChanged();
         }
     }
+
+    private void OnThemeVariantChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(Logo));
+    }
+
+    private static bool IsDarkTheme() =>
+        Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
 
     private static Bitmap? LoadLogo(Uri? iconUri)
     {

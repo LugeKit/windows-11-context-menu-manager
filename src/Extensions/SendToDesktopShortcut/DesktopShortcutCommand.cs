@@ -29,11 +29,22 @@ internal sealed partial class DesktopShortcutCommand : IExplorerCommand
     public int GetIcon(nint psiItemArray, out nint ppszIcon)
     {
         _lifetime.Touch();
-        var iconPath = Path.Join(AppContext.BaseDirectory, "Assets", "shortcut.ico");
-        ppszIcon = File.Exists(iconPath)
+        var iconPath = ResolveIconPath();
+        ppszIcon = iconPath is not null
             ? Marshal.StringToCoTaskMemUni($"{iconPath},0")
             : Marshal.StringToCoTaskMemUni("imageres.dll,-183");
         return NativeCom.SOk;
+    }
+
+    private static string? ResolveIconPath()
+    {
+        var assetsDir = Path.Join(AppContext.BaseDirectory, "Assets");
+        var preferred = Path.Join(assetsDir, NativeCom.IsSystemDarkMode() ? "shortcut-dark.ico" : "shortcut.ico");
+        if (File.Exists(preferred))
+            return preferred;
+
+        var fallback = Path.Join(assetsDir, "shortcut.ico");
+        return File.Exists(fallback) ? fallback : null;
     }
 
     public int GetToolTip(nint psiItemArray, out nint ppszInfotip)
