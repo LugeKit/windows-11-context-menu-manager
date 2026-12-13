@@ -9,11 +9,10 @@ using Windows11ContextMenuManager.Helpers;
 
 namespace Windows11ContextMenuManager.ViewModels;
 
-public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessage>, IRecipient<ItemEnabledChangedMessage>, IDisposable
+public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessage>, IRecipient<ItemEnabledChangedMessage>
 {
     private readonly MenuSectionViewModel _appsSection = new("Applications");
     private readonly MenuSectionViewModel _builtInSection = new("System Built-in");
-    private readonly PackageChangeWatcher _packageWatcher = new();
     private Task _refreshTask = Task.CompletedTask;
     private bool _reloadPending;
 
@@ -38,7 +37,6 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
     public MainViewModel()
     {
         Sections = [_appsSection, _builtInSection];
-        _packageWatcher.PackagesChanged += OnExternalPackagesChanged;
         Dispatcher.UIThread.Post(() => _ = Load());
         Messenger.Register<ReloadMessage>(this);
         Messenger.Register<ItemEnabledChangedMessage>(this);
@@ -127,22 +125,11 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
         Dispatcher.UIThread.Post(ApplyFilters);
     }
 
-    private void OnExternalPackagesChanged()
-    {
-        Dispatcher.UIThread.Post(() => _ = Load());
-    }
-
     private void ApplyFilters()
     {
         foreach (var section in Sections)
             section.ApplyFilter(Search);
         OnPropertyChanged(nameof(IsEmpty));
-    }
-
-    public void Dispose()
-    {
-        _packageWatcher.PackagesChanged -= OnExternalPackagesChanged;
-        _packageWatcher.Dispose();
     }
 }
 

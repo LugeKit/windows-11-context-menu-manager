@@ -55,8 +55,5 @@ public partial class MainWindow : Window, IRecipient<Notification>
         Activated -= OnWindowActivated;
         Closed -= OnWindowClosed;
         WeakReferenceMessenger.Default.UnregisterAll(this);
-
-        if (DataContext is IDisposable disposable)
-            disposable.Dispose();
     }
 }
