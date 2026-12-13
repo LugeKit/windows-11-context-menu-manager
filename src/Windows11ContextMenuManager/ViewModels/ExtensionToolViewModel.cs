@@ -53,6 +53,9 @@ public partial class ExtensionToolViewModel : ObservableRecipient
             app.ActualThemeVariantChanged += OnThemeVariantChanged;
     }
 
+    internal Task ReinstallPackageAsync(string installedPackageFullName) =>
+        ExtensionPackages.ReinstallAsync(Spec, installedPackageFullName);
+
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private Task Install() => RunOperation(() => ExtensionPackages.InstallAsync(Spec), "Installed");
 

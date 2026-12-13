@@ -97,7 +97,7 @@ public partial class ItemViewModel : ObservableRecipient
         {
             if (_builtInItem is { } builtIn)
             {
-                BuiltInMenus.SetEnabled(builtIn, IsEnabled, Blocks.WriteScope);
+                BuiltInMenus.SetEnabled(builtIn, IsEnabled);
             }
             else if (IsEnabled)
             {
@@ -106,7 +106,7 @@ public partial class ItemViewModel : ObservableRecipient
             }
             else
             {
-                Blocks.GetScope(Blocks.WriteScope).Add(Id);
+                Blocks.User.Add(Id);
             }
 
             Messenger.Send(new Notification(

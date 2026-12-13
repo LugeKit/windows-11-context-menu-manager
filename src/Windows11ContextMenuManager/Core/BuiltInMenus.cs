@@ -56,7 +56,7 @@ public static class BuiltInMenus
         return item.ShellSubKeyPaths.Any(IsPathEnabled);
     }
 
-    public static void SetEnabled(BuiltInMenuItem item, bool enabled, BlockScope writeScope)
+    public static void SetEnabled(BuiltInMenuItem item, bool enabled)
     {
         if (enabled)
         {
@@ -69,7 +69,7 @@ public static class BuiltInMenus
             return;
         }
 
-        using var baseKey = RegistryKey.OpenBaseKey((RegistryHive)writeScope, RegistryView.Default);
+        using var baseKey = RegistryKey.OpenBaseKey((RegistryHive)BlockScope.User, RegistryView.Default);
 
         foreach (var subKeyPath in item.ShellSubKeyPaths)
         {

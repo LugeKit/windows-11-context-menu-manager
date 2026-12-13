@@ -59,6 +59,8 @@ internal static partial class NativeCom
     public const uint SigdnFileSysPath = 0x80058000;
 
     private const uint RrfRtRegDword = 0x00000010;
+    private const ushort PrimaryLangMask = 0x03FF;
+    private const ushort LangChinese = 0x04;
     private const string PersonalizeSubKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private static readonly nint HkeyCurrentUser = new(unchecked((int)0x80000001));
 
@@ -107,6 +109,12 @@ internal static partial class NativeCom
 
     [LibraryImport("kernel32.dll")]
     public static partial uint GetCurrentThreadId();
+
+    [LibraryImport("kernel32.dll")]
+    private static partial ushort GetUserDefaultUILanguage();
+
+    public static bool IsChineseUiLanguage() =>
+        (GetUserDefaultUILanguage() & PrimaryLangMask) == LangChinese;
 
     [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int RegGetValueW(

@@ -52,9 +52,10 @@ function Find-SdkTools {
 
     foreach ($dir in $candidates) {
         $makeappx = Join-Path $dir 'makeappx.exe'
+        $makepri = Join-Path $dir 'makepri.exe'
         $signtool = Join-Path $dir 'signtool.exe'
-        if ((Test-Path -LiteralPath $makeappx) -and (Test-Path -LiteralPath $signtool)) {
-            return @{ MakeAppx = $makeappx; SignTool = $signtool }
+        if ((Test-Path -LiteralPath $makeappx) -and (Test-Path -LiteralPath $makepri) -and (Test-Path -LiteralPath $signtool)) {
+            return @{ MakeAppx = $makeappx; MakePri = $makepri; SignTool = $signtool }
         }
     }
 
@@ -182,6 +183,7 @@ foreach ($extDir in $extensionDirs) {
 
     Write-Host "Building extension '$extName' ($Configuration, $Runtime, AOT=$PublishAot)..."
     $stagingDir = Join-Path ([System.IO.Path]::GetTempPath()) "w11cmm-stage-$extName-$([Guid]::NewGuid().ToString('N'))"
+    $priWorkDir = Join-Path ([System.IO.Path]::GetTempPath()) "w11cmm-pri-$extName-$([Guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
 
     try {
@@ -220,7 +222,38 @@ foreach ($extDir in $extensionDirs) {
 
         $manifestContent = Get-Content -LiteralPath $manifestTemplate -Raw -Encoding UTF8
         $manifestContent = $manifestContent.Replace('__PUBLISHER__', $signing.Subject).Replace('__ARCH__', $arch)
-        Set-Content -LiteralPath (Join-Path $stagingDir 'AppxManifest.xml') -Value $manifestContent -Encoding UTF8
+        $stagingManifestPath = Join-Path $stagingDir 'AppxManifest.xml'
+        Set-Content -LiteralPath $stagingManifestPath -Value $manifestContent -Encoding UTF8
+
+        $extStringsDir = Join-Path $extDir.FullName 'Strings'
+        if (Test-Path -LiteralPath $extStringsDir) {
+            New-Item -ItemType Directory -Force -Path $priWorkDir | Out-Null
+            $priConfigPath = Join-Path $priWorkDir 'priconfig.xml'
+            $priOutputPath = Join-Path $priWorkDir 'resources.pri'
+            $stagingStringsDir = Join-Path $stagingDir 'Strings'
+            Copy-Item -Path $extStringsDir -Destination $stagingStringsDir -Recurse -Force
+
+            & $tools.MakePri createconfig /cf $priConfigPath /dq en-US /pv 10.0.0 /o
+            if ($LASTEXITCODE -ne 0) {
+                throw "makepri createconfig failed for '$extName' (exit code $LASTEXITCODE)."
+            }
+
+            # Keep all languages in a single resources.pri for standalone MSIX packages.
+            [xml]$priConfig = Get-Content -LiteralPath $priConfigPath -Raw -Encoding UTF8
+            $packagingNode = $priConfig.SelectSingleNode('/resources/packaging')
+            if ($null -ne $packagingNode) {
+                [void]$priConfig.resources.RemoveChild($packagingNode)
+                $priConfig.Save($priConfigPath)
+            }
+
+            & $tools.MakePri new /pr $stagingDir /cf $priConfigPath /mn $stagingManifestPath /of $priOutputPath /o
+            if ($LASTEXITCODE -ne 0) {
+                throw "makepri new failed for '$extName' (exit code $LASTEXITCODE)."
+            }
+
+            Move-Item -LiteralPath $priOutputPath -Destination (Join-Path $stagingDir 'resources.pri') -Force
+            Remove-Item -LiteralPath $stagingStringsDir -Recurse -Force
+        }
 
         $msixPath = Join-Path $outputDir "$extName.msix"
         & $tools.MakeAppx pack /o /d $stagingDir /p $msixPath
@@ -252,5 +285,6 @@ foreach ($extDir in $extensionDirs) {
     }
     finally {
         Remove-Item -LiteralPath $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $priWorkDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

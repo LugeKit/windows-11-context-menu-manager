@@ -81,22 +81,10 @@ public class Blocks : IReadOnlyCollection<string>
 
     public static Blocks Machine { get; } = new(BlockScope.Machine);
 
-    public static BlockScope WriteScope { get; set; } = BlockScope.User;
-
     public static IEnumerable<Blocks> GetScopes()
     {
         yield return User;
         yield return Machine;
-    }
-
-    public static Blocks GetScope(BlockScope scope)
-    {
-        return scope switch
-        {
-            BlockScope.User => User,
-            BlockScope.Machine => Machine,
-            _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, null)
-        };
     }
 
     public static void LoadAll()

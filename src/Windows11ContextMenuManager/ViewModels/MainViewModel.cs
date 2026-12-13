@@ -24,9 +24,6 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
     private string? _search;
 
     [ObservableProperty]
-    private BlockScope? _scope = Blocks.WriteScope;
-
-    [ObservableProperty]
     private long _loadElapsed;
 
     [ObservableProperty]
@@ -37,10 +34,6 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
     public ExtensionsTabViewModel ExtensionsTab { get; } = new();
 
     public bool IsEmpty => Sections.All(x => !x.HasItems);
-
-    public BlockScopeItem[] Scopes { get; } = Blocks.GetScopes()
-        .Select(x => new BlockScopeItem(x.Scope, x.Scope.ToString(), !x.IsReadOnly))
-        .ToArray();
 
     public MainViewModel()
     {
@@ -118,12 +111,6 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
         ApplyFilters();
     }
 
-    partial void OnScopeChanged(BlockScope? value)
-    {
-        if (value is { } val)
-            Blocks.WriteScope = val;
-    }
-
     partial void OnSelectedTabIndexChanged(int value)
     {
         if (value == 1)
@@ -158,11 +145,6 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
         _packageWatcher.Dispose();
     }
 }
-
-public record BlockScopeItem(
-    BlockScope Value,
-    string Name,
-    bool IsEnabled);
 
 public sealed class ReloadMessage : RequestMessage<Task> { }
 

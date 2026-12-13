@@ -5,6 +5,7 @@ internal sealed partial class ExplorerCommand
     public static readonly Guid CommandClsid = new("D4B2F6A1-8E3C-4A91-B5D2-7C9E1F3A4B01");
 
     private const string MenuTitle = "Send to Desktop";
+    private const string ChineseMenuTitle = "发送到桌面";
     private const string IconName = "shortcut";
     private const string FallbackIcon = "imageres.dll,-183";
 

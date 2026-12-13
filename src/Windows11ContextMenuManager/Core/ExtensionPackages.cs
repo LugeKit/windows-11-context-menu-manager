@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using Avalonia.Platform;
@@ -11,9 +12,26 @@ namespace Windows11ContextMenuManager.Core;
 
 public sealed record InstalledExtensionPackage(string FullName, Version Version);
 
-public static class ExtensionPackages
+public static partial class ExtensionPackages
 {
     private const int ErrorCancelled = 1223;
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+
+    [LibraryImport("kernel32.dll")]
+    private static partial nint OpenProcess(
+        uint dwDesiredAccess,
+        [MarshalAs(UnmanagedType.Bool)] bool bInheritHandle,
+        int dwProcessId);
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseHandle(nint hObject);
+
+    [LibraryImport("kernel32.dll")]
+    private static unsafe partial int GetPackageFullName(
+        nint hProcess,
+        ref uint packageFullNameLength,
+        char* packageFullName);
 
     public static Dictionary<string, InstalledExtensionPackage> GetInstalledPackages()
     {
@@ -44,7 +62,13 @@ public static class ExtensionPackages
         return result;
     }
 
-    public static async Task InstallAsync(BuiltInExtensionSpec spec)
+    public static Task InstallAsync(BuiltInExtensionSpec spec) =>
+        DeployAsync(spec, existingPackageFullName: null);
+
+    public static Task ReinstallAsync(BuiltInExtensionSpec spec, string installedPackageFullName) =>
+        DeployAsync(spec, existingPackageFullName: installedPackageFullName);
+
+    private static async Task DeployAsync(BuiltInExtensionSpec spec, string? existingPackageFullName)
     {
         if (!AssetLoader.Exists(spec.PackageAssetUri))
             throw new FileNotFoundException($"Bundled package for '{spec.DisplayName}' was not found. Run scripts/build-extensions.ps1 first.");
@@ -63,6 +87,9 @@ public static class ExtensionPackages
 
             await EnsurePackageCertificateTrustedAsync(msixPath, tempDir);
 
+            if (existingPackageFullName is not null)
+                await UninstallAsync(existingPackageFullName);
+
             var packageManager = new PackageManager();
             var deploymentResult = await packageManager.AddPackageAsync(
                 new Uri(msixPath),
@@ -79,8 +106,78 @@ public static class ExtensionPackages
 
     public static async Task UninstallAsync(string packageFullName)
     {
+        await TerminatePackageProcessesAsync(packageFullName);
+
         var packageManager = new PackageManager();
         ThrowIfFailed(await packageManager.RemovePackageAsync(packageFullName));
+    }
+
+    private static async Task TerminatePackageProcessesAsync(string packageFullName)
+    {
+        var targets = await Task.Run(() => FindPackageProcesses(packageFullName));
+        if (targets.Count == 0)
+            return;
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try
+        {
+            foreach (var process in targets)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync(cts.Token);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or OperationCanceledException)
+                {
+                    // Process already exited or cannot be waited on; let RemovePackageAsync proceed.
+                }
+            }
+        }
+        finally
+        {
+            foreach (var process in targets)
+                process.Dispose();
+        }
+    }
+
+    private static List<Process> FindPackageProcesses(string packageFullName)
+    {
+        var matches = new List<Process>();
+        foreach (var process in Process.GetProcesses())
+        {
+            if (string.Equals(GetProcessPackageFullName(process.Id), packageFullName, StringComparison.OrdinalIgnoreCase))
+            {
+                matches.Add(process);
+            }
+            else
+            {
+                process.Dispose();
+            }
+        }
+
+        return matches;
+    }
+
+    private static unsafe string? GetProcessPackageFullName(int processId)
+    {
+        var handle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+        if (handle == nint.Zero)
+            return null;
+
+        try
+        {
+            uint length = 256;
+            char* buffer = stackalloc char[(int)length];
+            if (GetPackageFullName(handle, ref length, buffer) != 0)
+                return null;
+
+            return new string(buffer);
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
     }
 
     private static void ThrowIfFailed(DeploymentResult deploymentResult)

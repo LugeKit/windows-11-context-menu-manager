@@ -18,6 +18,7 @@ internal sealed partial class ExplorerCommand : IObjectWithSite
 {
     public static readonly Guid CommandClsid = new("9F443A27-E1D2-4B5A-8320-D39FAD63AD24");
     private const string MenuTitle = "Create New Folder";
+    private const string ChineseMenuTitle = "新文件夹";
     private const string IconName = "folder";
     private const string FallbackIcon = "shell32.dll,3";
 

@@ -7,6 +7,8 @@ namespace Windows11ContextMenuManager.Core;
 public static partial class ShellResources
 {
     private const uint ClsCtxLocalServer = 0x4;
+    private const ushort PrimaryLangMask = 0x03FF;
+    private const ushort LangChinese = 0x04;
     private static readonly Guid IidExplorerCommand = new("a08ce4d0-fa25-44ab-b57c-c7b1c323e0b9");
 
     [LibraryImport("shlwapi.dll", StringMarshalling = StringMarshalling.Utf16)]
@@ -23,6 +25,12 @@ public static partial class ShellResources
         uint dwClsContext,
         in Guid riid,
         out nint ppv);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial ushort GetUserDefaultUILanguage();
+
+    public static bool IsChineseUiLanguage() =>
+        (GetUserDefaultUILanguage() & PrimaryLangMask) == LangChinese;
 
     public static unsafe string? LoadIndirectString(string source)
     {

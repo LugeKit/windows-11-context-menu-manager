@@ -70,54 +70,21 @@
                 </TextBox.InnerLeftContent>
               </TextBox>
 
-              <DockPanel Grid.Column="2"
-                         VerticalAlignment="Center">
-                <Label Target="ScopeComboBox"
-                       VerticalAlignment="Center"
-                       Margin="0,0,4,0">
-                  Disable for
-                </Label>
-                <ComboBox Name="ScopeComboBox"
-                          VerticalAlignment="Center"
-                          SelectedValue="{Binding Scope}"
-                          ItemsSource="{Binding Scopes}"
-                          SelectedValueBinding="{Binding $self.((vm:BlockScopeItem)DataContext).Value}">
-                  <ComboBox.Styles>
-                    <Style Selector="ComboBoxItem">
-                      <Setter Property="IsEnabled"
-                              Value="{Binding IsEnabled}"
-                              x:DataType="vm:BlockScopeItem" />
-                    </Style>
-                  </ComboBox.Styles>
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate DataType="vm:BlockScopeItem">
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Name}" />
-                        <PathIcon IsVisible="{Binding !IsEnabled}"
-                                  Data="{StaticResource WindowShield}"
-                                  Margin="8,0,0,0"
-                                  Foreground="{DynamicResource SystemBaseLowColor}" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-
-                <StackPanel Margin="16,0,0,0"
-                            VerticalAlignment="Center">
-                  <Button Command="{Binding CollapseAllCommand}"
-                          Classes="icon-button"
-                          ToolTip.Tip="Collapse All">
-                    <PathIcon Data="{StaticResource ButtonSpinnerIncreaseButtonIcon}"
-                              Height="5" />
-                  </Button>
-                  <Button Command="{Binding ExpandAllCommand}"
-                          Classes="icon-button"
-                          ToolTip.Tip="Expand All">
-                    <PathIcon Data="{StaticResource ButtonSpinnerDecreaseButtonIcon}"
-                              Height="5" />
-                  </Button>
-                </StackPanel>
-              </DockPanel>
+              <StackPanel Grid.Column="2"
+                          VerticalAlignment="Center">
+                <Button Command="{Binding CollapseAllCommand}"
+                        Classes="icon-button"
+                        ToolTip.Tip="Collapse All">
+                  <PathIcon Data="{StaticResource ButtonSpinnerIncreaseButtonIcon}"
+                            Height="5" />
+                </Button>
+                <Button Command="{Binding ExpandAllCommand}"
+                        Classes="icon-button"
+                        ToolTip.Tip="Expand All">
+                  <PathIcon Data="{StaticResource ButtonSpinnerDecreaseButtonIcon}"
+                            Height="5" />
+                </Button>
+              </StackPanel>
             </Grid>
           </Border>
 
@@ -197,11 +164,22 @@
           <Border Grid.Row="0"
                   Classes="page-toolbar">
             <Grid ColumnDefinitions="Auto,*,Auto">
-              <Button Command="{Binding LoadCommand}"
-                      Classes="icon-button toolbar-icon-button"
-                      ToolTip.Tip="{Binding LoadElapsed, StringFormat='Refresh ({0}ms)'}">
-                <PathIcon Data="{StaticResource ArrowClockwise}" />
-              </Button>
+              <StackPanel Orientation="Horizontal"
+                          Spacing="4"
+                          VerticalAlignment="Center">
+                <Button Command="{Binding LoadCommand}"
+                        Classes="icon-button toolbar-icon-button"
+                        ToolTip.Tip="{Binding LoadElapsed, StringFormat='Refresh ({0}ms)'}">
+                  <PathIcon Data="{StaticResource ArrowClockwise}" />
+                </Button>
+
+                <Button Command="{Binding ExtensionsTab.ReinstallCommand}"
+                        Classes="icon-button toolbar-icon-button"
+                        ToolTip.Tip="Reinstall"
+                        ToolTip.ShowOnDisabled="True">
+                  <PathIcon Data="{StaticResource ArrowDownload}" />
+                </Button>
+              </StackPanel>
 
               <Button Grid.Column="2"
                       Click="OnAddExtensionClick"

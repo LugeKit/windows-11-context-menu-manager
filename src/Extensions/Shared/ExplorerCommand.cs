@@ -19,7 +19,8 @@ internal sealed partial class ExplorerCommand : IExplorerCommand
     public int GetTitle(nint psiItemArray, out nint ppszName)
     {
         _lifetime.Touch();
-        ppszName = Marshal.StringToCoTaskMemUni(MenuTitle);
+        var title = NativeCom.IsChineseUiLanguage() ? ChineseMenuTitle : MenuTitle;
+        ppszName = Marshal.StringToCoTaskMemUni(title);
         return NativeCom.SOk;
     }
 

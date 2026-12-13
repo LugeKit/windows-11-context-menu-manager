@@ -11,11 +11,11 @@
   <Identity
     Name="W11CMM.CreateNewFolder"
     Publisher="__PUBLISHER__"
-    Version="1.0.0.0"
+    Version="1.0.1.0"
     ProcessorArchitecture="__ARCH__" />
 
   <Properties>
-    <DisplayName>Create New Folder</DisplayName>
+    <DisplayName>ms-resource:DisplayName</DisplayName>
     <PublisherDisplayName>Windows 11 Context Menu Manager</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -26,6 +26,8 @@
 
   <Resources>
     <Resource Language="en-US" />
+    <Resource Language="zh-Hans" />
+    <Resource Language="zh-Hant" />
   </Resources>
 
   <Applications>
@@ -34,7 +36,7 @@
       Executable="CreateNewFolder.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Create New Folder"
+        DisplayName="ms-resource:DisplayName"
         Description="Creates a new folder in the current directory."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
