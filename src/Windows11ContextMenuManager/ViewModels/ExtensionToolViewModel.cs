@@ -33,11 +33,9 @@ public partial class ExtensionToolViewModel : ObservableRecipient
 
     public string PackageName => Spec.PackageName;
 
-    public string TargetsText { get; }
+    public IReadOnlyList<string> ContextMenuTypes => Spec.ContextMenuTypes;
 
     public Bitmap? Logo => _logo.Value;
-
-    public bool HasLogo => Logo is not null;
 
     public bool CanInstall => !IsInstalled && !IsBusy;
 
@@ -48,7 +46,6 @@ public partial class ExtensionToolViewModel : ObservableRecipient
     public ExtensionToolViewModel(BuiltInExtensionSpec spec)
     {
         Spec = spec;
-        TargetsText = string.Join(" · ", spec.ContextMenuTypes);
         _logo = new Lazy<Bitmap?>(() => LoadLogo(spec.IconAssetUri));
     }
 

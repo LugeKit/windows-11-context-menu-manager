@@ -93,19 +93,6 @@
             Value="0" />
   </Style>
 
-  <Style Selector="Border.extension-card">
-    <Setter Property="Background"
-            Value="{DynamicResource ExpanderHeaderBackground}" />
-    <Setter Property="BorderBrush"
-            Value="{DynamicResource ExpanderHeaderBorderBrush}" />
-    <Setter Property="BorderThickness"
-            Value="1" />
-    <Setter Property="CornerRadius"
-            Value="4" />
-    <Setter Property="Padding"
-            Value="12,10" />
-  </Style>
-
   <Style Selector="TabControl.main-tabs /template/ ItemsPresenter#PART_ItemsPresenter">
     <Setter Property="Margin"
             Value="16,0,16,4" />

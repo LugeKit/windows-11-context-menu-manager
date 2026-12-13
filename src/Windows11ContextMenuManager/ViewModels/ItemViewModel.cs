@@ -31,8 +31,6 @@ public partial class ItemViewModel : ObservableRecipient
 
     public string? HeaderSuffix { get; }
 
-    public bool HasHeaderSuffix => !string.IsNullOrWhiteSpace(HeaderSuffix);
-
     public IReadOnlyList<string> ContextMenuTypes { get; }
 
     public bool HasPackageActions { get; }

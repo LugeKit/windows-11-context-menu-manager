@@ -161,89 +161,34 @@
                       <ItemsControl ItemsSource="{Binding DisplayItems}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate DataType="vm:ItemViewModel">
-                            <Expander HorizontalAlignment="Stretch"
-                                      Margin="0,0,0,8"
-                                      IsExpanded="{Binding IsExpanded}">
-                              <Expander.Styles>
-                                <Style Selector="ToggleButton#ExpanderHeader">
-                                  <Setter Property="Padding"
-                                          Value="0" />
-                                </Style>
-                              </Expander.Styles>
-                              <Expander.Header>
-                                <Grid ColumnDefinitions="Auto,*,Auto">
-                                  <Grid Width="40"
-                                        Height="40"
-                                        Margin="8,4">
-                                    <Image Width="20"
-                                           Height="20"
-                                           Source="{Binding Logo^}"
-                                           IsVisible="{Binding HasLogo}" />
-                                    <PathIcon Width="22"
-                                              Height="22"
-                                              Data="{StaticResource SystemMenu}"
-                                              Foreground="{DynamicResource SystemBaseMediumColor}"
-                                              IsVisible="{Binding !HasLogo}" />
-                                  </Grid>
-                                  <DockPanel Grid.Column="1"
-                                             VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding DisplayName}"
-                                               FontWeight="Medium"
-                                               VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <Button Command="{Binding CopyDisplayNameCommand}"
-                                            CommandParameter="{Binding $self}"
-                                            Classes="icon-button"
-                                            Padding="4"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="Copy">
-                                      <PathIcon Data="{StaticResource Copy}"
-                                                Width="10"
-                                                Height="10"
-                                                Foreground="{DynamicResource SystemBaseLowColor}" />
-                                    </Button>
-                                    <TextBlock Text="{Binding HeaderSuffix, StringFormat='∣ {0}'}"
-                                               Classes="caption"
-                                               FontWeight="Normal"
-                                               VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"
-                                               IsVisible="{Binding HasHeaderSuffix}" />
-                                  </DockPanel>
-                                  <ToggleSwitch Grid.Column="2"
-                                                IsChecked="{Binding IsEnabled}"
-                                                Command="{Binding UpdateIsEnabledCommand}" />
-                                </Grid>
-                              </Expander.Header>
-                              <StackPanel>
-                                <ItemsControl ItemsSource="{Binding ContextMenuTypes}">
-                                  <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                      <TextBlock Text="{Binding}"
-                                                 FontSize="12" />
-                                    </DataTemplate>
-                                  </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <StackPanel IsVisible="{Binding HasPackageActions}">
-                                  <Rectangle HorizontalAlignment="Stretch"
-                                             Fill="{DynamicResource ControlElevationBorderBrush}"
-                                             Height="1"
-                                             Margin="-16,16" />
-                                  <DockPanel>
-                                    <Button Content="Open file location"
-                                            Command="{Binding OpenFileLocationCommand}" />
-                                    <Button Content="App settings"
-                                            Command="{Binding AppSettingsCommand}"
-                                            Margin="8,0,0,0" />
-                                    <Button Content="Microsoft Store"
-                                            Command="{Binding MicrosoftStoreCommand}"
-                                            Margin="8,0,0,0" />
-                                    <Button Content="Uninstall"
-                                            Command="{Binding UninstallCommand}"
-                                            Margin="8,0,0,0" />
-                                  </DockPanel>
-                                </StackPanel>
-                              </StackPanel>
-                            </Expander>
+                            <controls:MenuItemCard Margin="0,0,0,8"
+                                                   IsExpanded="{Binding IsExpanded}"
+                                                   Icon="{Binding Logo^}"
+                                                   Title="{Binding DisplayName}"
+                                                   HeaderSuffix="{Binding HeaderSuffix}"
+                                                   CopyCommand="{Binding CopyDisplayNameCommand}"
+                                                   ContextMenuTypes="{Binding ContextMenuTypes}"
+                                                   ShowFooter="{Binding HasPackageActions}">
+                              <controls:MenuItemCard.ActionContent>
+                                <ToggleSwitch IsChecked="{Binding IsEnabled}"
+                                              Command="{Binding UpdateIsEnabledCommand}" />
+                              </controls:MenuItemCard.ActionContent>
+                              <controls:MenuItemCard.FooterContent>
+                                <DockPanel>
+                                  <Button Content="Open file location"
+                                          Command="{Binding OpenFileLocationCommand}" />
+                                  <Button Content="App settings"
+                                          Command="{Binding AppSettingsCommand}"
+                                          Margin="8,0,0,0" />
+                                  <Button Content="Microsoft Store"
+                                          Command="{Binding MicrosoftStoreCommand}"
+                                          Margin="8,0,0,0" />
+                                  <Button Content="Uninstall"
+                                          Command="{Binding UninstallCommand}"
+                                          Margin="8,0,0,0" />
+                                </DockPanel>
+                              </controls:MenuItemCard.FooterContent>
+                            </controls:MenuItemCard>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
@@ -286,23 +231,23 @@
 
           <ScrollViewer Grid.Row="1"
                         IsEnabled="{Binding !LoadCommand.IsRunning}">
-            <Grid MaxWidth="1000"
-                  Margin="16,0,16,16">
-              <ItemsControl ItemsSource="{Binding ExtensionsTab.InstalledTools}">
+            <Grid MaxWidth="1000">
+              <ItemsControl Margin="16,0,16,16"
+                            ItemsSource="{Binding ExtensionsTab.InstalledTools}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:ExtensionToolViewModel">
-                    <controls:ExtensionCard Margin="0,0,0,8"
-                                            Icon="{Binding Logo}"
-                                            Title="{Binding DisplayName}"
-                                            Targets="{Binding TargetsText}">
-                      <controls:ExtensionCard.ActionContent>
+                    <controls:MenuItemCard Margin="0,0,0,8"
+                                           Icon="{Binding Logo}"
+                                           Title="{Binding DisplayName}"
+                                           ContextMenuTypes="{Binding ContextMenuTypes}">
+                      <controls:MenuItemCard.ActionContent>
                         <Button Content="Uninstall"
                                 Command="{Binding UninstallCommand}"
                                 IsEnabled="{Binding CanUninstall}"
                                 MinWidth="84"
                                 HorizontalContentAlignment="Center" />
-                      </controls:ExtensionCard.ActionContent>
-                    </controls:ExtensionCard>
+                      </controls:MenuItemCard.ActionContent>
+                    </controls:MenuItemCard>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

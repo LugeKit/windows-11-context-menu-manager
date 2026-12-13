@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Windows11ContextMenuManager.Controls.MenuItemCard"
+             x:Name="Root">
+
+  <Expander HorizontalAlignment="Stretch"
+            IsExpanded="{Binding #Root.IsExpanded, Mode=TwoWay}">
+    <Expander.Styles>
+      <Style Selector="ToggleButton#ExpanderHeader">
+        <Setter Property="Padding"
+                Value="0" />
+      </Style>
+    </Expander.Styles>
+
+    <Expander.Header>
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Grid Width="40"
+              Height="40"
+              Margin="8,4">
+          <Image Width="20"
+                 Height="20"
+                 Source="{Binding #Root.Icon}"
+                 IsVisible="{Binding #Root.HasIcon}" />
+          <PathIcon Width="22"
+                    Height="22"
+                    Data="{StaticResource SystemMenu}"
+                    Foreground="{DynamicResource SystemBaseMediumColor}"
+                    IsVisible="{Binding !#Root.HasIcon}" />
+        </Grid>
+
+        <DockPanel Grid.Column="1"
+                   VerticalAlignment="Center">
+          <TextBlock Text="{Binding #Root.Title}"
+                     FontWeight="Medium"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+          <Button Command="{Binding #Root.CopyCommand}"
+                  CommandParameter="{Binding $self}"
+                  Classes="icon-button"
+                  Padding="4"
+                  VerticalAlignment="Center"
+                  ToolTip.Tip="Copy"
+                  IsVisible="{Binding #Root.HasCopyCommand}">
+            <PathIcon Data="{StaticResource Copy}"
+                      Width="10"
+                      Height="10"
+                      Foreground="{DynamicResource SystemBaseLowColor}" />
+          </Button>
+          <TextBlock Text="{Binding #Root.HeaderSuffix, StringFormat='∣ {0}'}"
+                     Classes="caption"
+                     FontWeight="Normal"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     IsVisible="{Binding #Root.HasHeaderSuffix}" />
+        </DockPanel>
+
+        <ContentPresenter Grid.Column="2"
+                          Content="{Binding #Root.ActionContent}"
+                          VerticalAlignment="Center"
+                          Margin="12,0,0,0" />
+      </Grid>
+    </Expander.Header>
+
+    <StackPanel>
+      <ItemsControl ItemsSource="{Binding #Root.ContextMenuTypes}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Text="{Binding}"
+                       FontSize="12" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel IsVisible="{Binding #Root.IsFooterVisible}">
+        <Rectangle HorizontalAlignment="Stretch"
+                   Fill="{DynamicResource ControlElevationBorderBrush}"
+                   Height="1"
+                   Margin="-16,16" />
+        <ContentPresenter Content="{Binding #Root.FooterContent}" />
+      </StackPanel>
+    </StackPanel>
+  </Expander>
+</UserControl>

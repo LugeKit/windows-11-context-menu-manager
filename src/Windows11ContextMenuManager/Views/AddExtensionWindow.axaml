@@ -53,18 +53,18 @@
       <ItemsControl ItemsSource="{Binding AllTools}">
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="vm:ExtensionToolViewModel">
-            <controls:ExtensionCard Margin="0,0,0,8"
-                                    Icon="{Binding Logo}"
-                                    Title="{Binding DisplayName}"
-                                    Targets="{Binding TargetsText}">
-              <controls:ExtensionCard.ActionContent>
+            <controls:MenuItemCard Margin="0,0,0,8"
+                                   Icon="{Binding Logo}"
+                                   Title="{Binding DisplayName}"
+                                   ContextMenuTypes="{Binding ContextMenuTypes}">
+              <controls:MenuItemCard.ActionContent>
                 <Button Content="{Binding InstallButtonText}"
                         Command="{Binding InstallCommand}"
                         IsEnabled="{Binding CanInstall}"
                         MinWidth="84"
                         HorizontalContentAlignment="Center" />
-              </controls:ExtensionCard.ActionContent>
-            </controls:ExtensionCard>
+              </controls:MenuItemCard.ActionContent>
+            </controls:MenuItemCard>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
