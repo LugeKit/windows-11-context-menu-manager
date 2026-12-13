@@ -27,17 +27,11 @@ public partial class ItemViewModel : ObservableRecipient
 
     public string DisplayName { get; }
 
-    public string? FamilyName { get; }
-
-    public bool HasFamilyName => !string.IsNullOrWhiteSpace(FamilyName);
-
     public string? ActionTitle { get; }
 
     public string? HeaderSuffix { get; }
 
     public bool HasHeaderSuffix => !string.IsNullOrWhiteSpace(HeaderSuffix);
-
-    public string SecondaryText { get; }
 
     public IReadOnlyList<string> ContextMenuTypes { get; }
 
@@ -52,10 +46,8 @@ public partial class ItemViewModel : ObservableRecipient
         _packageExtension = info;
         Id = info.Id;
         DisplayName = info.Package.DisplayName;
-        FamilyName = info.Package.FamilyName;
         ActionTitle = info.LocalizedTitle ?? info.ContextMenus.FirstOrDefault()?.Id;
         HeaderSuffix = ActionTitle;
-        SecondaryText = FormatSecondaryText(info.ComServer.DisplayName, info.Package.FamilyName);
         ContextMenuTypes = info.ContextMenus
             .Select(x => x.Type)
             .Where(x => !string.IsNullOrWhiteSpace(x))
@@ -73,7 +65,6 @@ public partial class ItemViewModel : ObservableRecipient
         Id = item.Id;
         DisplayName = item.DisplayName;
         ActionTitle = item.VerbId;
-        SecondaryText = item.VerbId;
         ContextMenuTypes = item.Types;
         HasPackageActions = false;
         HasLogo = false;
@@ -84,9 +75,7 @@ public partial class ItemViewModel : ObservableRecipient
     public bool MatchesSearch(string search)
     {
         if (Contains(DisplayName) ||
-            Contains(FamilyName) ||
             Contains(ActionTitle) ||
-            Contains(SecondaryText) ||
             Contains(Id) ||
             ContextMenuTypes.Any(Contains))
         {
@@ -95,7 +84,8 @@ public partial class ItemViewModel : ObservableRecipient
 
         if (_packageExtension is { } ext)
         {
-            return Contains(ext.Package.InstallPath) ||
+            return Contains(ext.Package.FamilyName) ||
+                   Contains(ext.Package.InstallPath) ||
                    Contains(ext.ComServer.Id) ||
                    Contains(ext.ComServer.DisplayName) ||
                    Contains(ext.ComServer.Path) ||
@@ -139,13 +129,6 @@ public partial class ItemViewModel : ObservableRecipient
     private async Task CopyDisplayName(Visual sender)
     {
         await Copy(sender, DisplayName);
-    }
-
-    [RelayCommand]
-    private async Task CopyFamilyName(Visual sender)
-    {
-        if (FamilyName is not null)
-            await Copy(sender, FamilyName);
     }
 
     [RelayCommand]
@@ -208,20 +191,6 @@ public partial class ItemViewModel : ObservableRecipient
         {
             return null;
         }
-    }
-
-    private static string FormatSecondaryText(string? serverDisplayName, string? actionTitle)
-    {
-        var hasServer = !string.IsNullOrWhiteSpace(serverDisplayName);
-        var hasAction = !string.IsNullOrWhiteSpace(actionTitle);
-
-        if (hasServer && hasAction)
-            return $"{serverDisplayName} ∣ {actionTitle}";
-        if (hasAction)
-            return actionTitle!;
-        if (hasServer)
-            return serverDisplayName!;
-        return string.Empty;
     }
 
     private async Task Copy(Visual sender, string text)
