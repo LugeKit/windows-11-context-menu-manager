@@ -53,24 +53,35 @@ public partial class ExtensionToolViewModel : ObservableRecipient
             app.ActualThemeVariantChanged += OnThemeVariantChanged;
     }
 
-    internal Task ReinstallPackageAsync(string installedPackageFullName) =>
-        ExtensionPackages.ReinstallAsync(Spec, installedPackageFullName);
+    internal Task ReinstallPackageAsync() =>
+        ExtensionPackages.InstallAsync(Spec);
 
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private Task Install() => RunOperation(() => ExtensionPackages.InstallAsync(Spec), "Installed");
+    private Task Install() => RunOperation(async () =>
+    {
+        await ExtensionPackages.InstallAsync(Spec);
+        return true;
+    }, "Installed");
 
     [RelayCommand(CanExecute = nameof(CanUninstall))]
-    private Task Uninstall() => RunOperation(() => ExtensionPackages.UninstallAsync(InstalledPackage!.FullName), "Uninstalled");
+    private Task Uninstall()
+    {
+        if (InstalledPackage is not { FullName: var packageFullName })
+            return Task.CompletedTask;
 
-    private async Task RunOperation(Func<Task> operation, string result)
+        return RunOperation(() => ExtensionPackages.UninstallAsync(packageFullName), "Uninstalled");
+    }
+
+    private async Task RunOperation(Func<Task<bool>> operation, string result)
     {
         IsBusy = true;
         try
         {
             await Try.Run(async () =>
             {
-                await operation();
-                Messenger.Send(new Notification("Success", $"[ {DisplayName} ] {result}", NotificationType.Success));
+                if (await operation())
+                    Messenger.Send(new Notification("Success", $"[ {DisplayName} ] {result}", NotificationType.Success));
+
                 await Messenger.Send(new ReloadMessage()).Response;
             });
         }

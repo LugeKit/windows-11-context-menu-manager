@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia.Controls.Notifications;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,10 +12,7 @@ public partial class ExtensionsTabViewModel : ObservableRecipient
 {
     public IReadOnlyList<ExtensionToolViewModel> AllTools { get; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
-    [NotifyCanExecuteChangedFor(nameof(ReinstallCommand))]
-    private IReadOnlyList<ExtensionToolViewModel> _installedTools = [];
+    public ObservableCollection<ExtensionToolViewModel> InstalledTools { get; } = [];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ReinstallCommand))]
@@ -39,7 +37,14 @@ public partial class ExtensionsTabViewModel : ObservableRecipient
         foreach (var tool in AllTools)
             tool.InstalledPackage = packages.GetValueOrDefault(tool.PackageName);
 
-        InstalledTools = AllTools.Where(tool => tool.InstalledPackage is not null).ToArray();
+        var target = AllTools.Where(tool => tool.InstalledPackage is not null).ToList();
+        var previousCount = InstalledTools.Count;
+        if (ObservableCollectionSync.Sync(InstalledTools, target) &&
+            (previousCount == 0) != (InstalledTools.Count == 0))
+        {
+            OnPropertyChanged(nameof(IsEmpty));
+        }
+
         ReinstallCommand.NotifyCanExecuteChanged();
     }
 
@@ -47,7 +52,7 @@ public partial class ExtensionsTabViewModel : ObservableRecipient
     private async Task Reinstall()
     {
         IsReinstalling = true;
-        (ExtensionToolViewModel Tool, string PackageFullName)[] targets = [];
+        ExtensionToolViewModel[] targets = [];
         var reinstalled = new List<string>();
 
         try
@@ -59,17 +64,16 @@ public partial class ExtensionsTabViewModel : ObservableRecipient
 
                 targets = InstalledTools
                     .Where(tool => tool.InstalledPackage is not null && !tool.IsBusy)
-                    .Select(tool => (tool, tool.InstalledPackage!.FullName))
                     .ToArray();
                 if (targets.Length == 0)
                     return;
 
-                foreach (var (tool, _) in targets)
+                foreach (var tool in targets)
                     tool.IsBusy = true;
 
-                foreach (var (tool, packageFullName) in targets)
+                foreach (var tool in targets)
                 {
-                    await tool.ReinstallPackageAsync(packageFullName);
+                    await tool.ReinstallPackageAsync();
                     reinstalled.Add(tool.DisplayName);
                 }
 
@@ -84,7 +88,7 @@ public partial class ExtensionsTabViewModel : ObservableRecipient
         }
         finally
         {
-            foreach (var (tool, _) in targets)
+            foreach (var tool in targets)
                 tool.IsBusy = false;
 
             IsReinstalling = false;

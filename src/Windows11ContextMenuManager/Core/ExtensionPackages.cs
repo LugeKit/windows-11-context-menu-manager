@@ -15,6 +15,7 @@ public sealed record InstalledExtensionPackage(string FullName, Version Version)
 public static partial class ExtensionPackages
 {
     private const int ErrorCancelled = 1223;
+    private const int ErrorPackageNotFound = unchecked((int)0x80073CF1);
     private const uint ProcessQueryLimitedInformation = 0x1000;
 
     [LibraryImport("kernel32.dll")]
@@ -41,11 +42,8 @@ public static partial class ExtensionPackages
 
         var result = new Dictionary<string, InstalledExtensionPackage>(StringComparer.OrdinalIgnoreCase);
         var packageManager = new PackageManager();
-        var packages = Permissions.IsElevated
-            ? packageManager.FindPackages()
-            : packageManager.FindPackagesForUser("");
 
-        foreach (var package in packages)
+        foreach (var package in FindPackages(packageManager))
         {
             var name = package.Id.Name;
             if (!knownNames.Contains(name))
@@ -62,13 +60,7 @@ public static partial class ExtensionPackages
         return result;
     }
 
-    public static Task InstallAsync(BuiltInExtensionSpec spec) =>
-        DeployAsync(spec, existingPackageFullName: null);
-
-    public static Task ReinstallAsync(BuiltInExtensionSpec spec, string installedPackageFullName) =>
-        DeployAsync(spec, existingPackageFullName: installedPackageFullName);
-
-    private static async Task DeployAsync(BuiltInExtensionSpec spec, string? existingPackageFullName)
+    public static async Task InstallAsync(BuiltInExtensionSpec spec)
     {
         if (!AssetLoader.Exists(spec.PackageAssetUri))
             throw new FileNotFoundException($"Bundled package for '{spec.DisplayName}' was not found. Run scripts/build-extensions.ps1 first.");
@@ -87,8 +79,9 @@ public static partial class ExtensionPackages
 
             await EnsurePackageCertificateTrustedAsync(msixPath, tempDir);
 
-            if (existingPackageFullName is not null)
-                await UninstallAsync(existingPackageFullName);
+            var existingPackages = await Task.Run(() => FindInstalledPackageFullNames(spec.PackageName));
+            foreach (var packageFullName in existingPackages)
+                await UninstallAsync(packageFullName);
 
             var packageManager = new PackageManager();
             var deploymentResult = await packageManager.AddPackageAsync(
@@ -104,13 +97,63 @@ public static partial class ExtensionPackages
         }
     }
 
-    public static async Task UninstallAsync(string packageFullName)
+    public static async Task<bool> UninstallAsync(string packageFullName)
     {
+        if (!await Task.Run(() => IsPackageInstalled(packageFullName)))
+            return false;
+
         await TerminatePackageProcessesAsync(packageFullName);
 
         var packageManager = new PackageManager();
-        ThrowIfFailed(await packageManager.RemovePackageAsync(packageFullName));
+        try
+        {
+            var result = await packageManager.RemovePackageAsync(packageFullName);
+            if (result.ExtendedErrorCode is { } error)
+            {
+                if (IsPackageNotFound(error) || !await Task.Run(() => IsPackageInstalled(packageFullName)))
+                    return false;
+
+                ThrowIfFailed(result);
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            if (IsPackageNotFound(ex) || !await Task.Run(() => IsPackageInstalled(packageFullName)))
+                return false;
+
+            throw;
+        }
     }
+
+    private static IEnumerable<Windows.ApplicationModel.Package> FindPackages(PackageManager packageManager) =>
+        Permissions.IsElevated
+            ? packageManager.FindPackages()
+            : packageManager.FindPackagesForUser("");
+
+    private static string[] FindInstalledPackageFullNames(string packageName)
+    {
+        var packageManager = new PackageManager();
+        return FindPackages(packageManager)
+            .Where(package => string.Equals(package.Id.Name, packageName, StringComparison.OrdinalIgnoreCase))
+            .Select(package => package.Id.FullName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private static bool IsPackageInstalled(string packageFullName)
+    {
+        var packageManager = new PackageManager();
+        var package = Permissions.IsElevated
+            ? packageManager.FindPackage(packageFullName)
+            : packageManager.FindPackageForUser("", packageFullName);
+        return package is not null;
+    }
+
+    private static bool IsPackageNotFound(Exception? error) =>
+        error is not null &&
+        (error.HResult == ErrorPackageNotFound || IsPackageNotFound(error.InnerException));
 
     private static async Task TerminatePackageProcessesAsync(string packageFullName)
     {
