@@ -129,6 +129,41 @@
             Value="0" />
   </Style>
 
+  <Style Selector="TabControl:animated">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Background="{TemplateBinding Background}"
+                HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                VerticalAlignment="{TemplateBinding VerticalAlignment}">
+          <DockPanel>
+            <controls:AnimatedTabStripHost Name="PART_TabStripHost"
+                                           DockPanel.Dock="{TemplateBinding TabStripPlacement}">
+              <ItemsPresenter Name="PART_ItemsPresenter"
+                              ItemsPanel="{TemplateBinding ItemsPanel}" />
+              <Border Name="PART_SelectionIndicator"
+                      IsHitTestVisible="False"
+                      IsVisible="False"
+                      Background="{DynamicResource TabItemHeaderSelectedPipeFill}"
+                      CornerRadius="{DynamicResource ControlCornerRadius}" />
+            </controls:AnimatedTabStripHost>
+
+            <controls:AnimatedTabContentHost Name="PART_ContentHost"
+                                             Margin="{TemplateBinding Padding}"
+                                             HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="TabControl:animated TabItem /template/ Border#PART_SelectedPipe">
+    <Setter Property="Opacity"
+            Value="0" />
+  </Style>
+
   <Style Selector="TabControl.main-tabs /template/ ItemsPresenter#PART_ItemsPresenter">
     <Setter Property="Margin"
             Value="16,0,16,4" />

@@ -42,9 +42,10 @@
                  VerticalAlignment="Center" />
     </DockPanel>
 
-    <TabControl Grid.Row="1"
-                Classes="main-tabs"
-                SelectedIndex="{Binding SelectedTabIndex}">
+    <controls:AnimatedTabControl Grid.Row="1"
+                                 Classes="main-tabs"
+                                 SelectedIndex="{Binding SelectedTabIndex}"
+                                 IsAnimationsEnabled="{Binding IsAnimationsEnabled}">
       <TabItem Header="Context Menus">
         <Grid RowDefinitions="Auto,*">
           <Border Grid.Row="0"
@@ -223,6 +224,6 @@
           </ScrollViewer>
         </Grid>
       </TabItem>
-    </TabControl>
+    </controls:AnimatedTabControl>
   </Grid>
 </Window>
