@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Avalonia.Controls.Notifications;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -53,7 +52,7 @@ public partial class ExtensionsTabViewModel : ObservableRecipient
     {
         IsReinstalling = true;
         ExtensionToolViewModel[] targets = [];
-        var reinstalled = new List<string>();
+        var hasReinstalled = false;
 
         try
         {
@@ -74,16 +73,11 @@ public partial class ExtensionsTabViewModel : ObservableRecipient
                 foreach (var tool in targets)
                 {
                     await tool.ReinstallPackageAsync();
-                    reinstalled.Add(tool.DisplayName);
+                    hasReinstalled = true;
                 }
-
-                Messenger.Send(new Notification(
-                    "Success",
-                    $"[ {string.Join(", ", reinstalled)} ] Reinstalled",
-                    NotificationType.Success));
             });
 
-            if (reinstalled.Count > 0)
+            if (hasReinstalled)
                 await Messenger.Send(new ReloadMessage()).Response;
         }
         finally

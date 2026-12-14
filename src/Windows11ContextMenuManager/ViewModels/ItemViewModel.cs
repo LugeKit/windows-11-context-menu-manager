@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Notifications;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -66,6 +65,22 @@ public partial class ItemViewModel : ObservableRecipient
             SystemMenuIconImage.Get(item.IconAssetName, item.IconGlyph)));
     }
 
+    public bool HasSameMetadata(ItemViewModel other)
+    {
+        if (_packageExtension is not null && other._packageExtension is not null)
+            return HasSameExtensionMetadata(_packageExtension, other._packageExtension);
+
+        if (_builtInItem is not null && other._builtInItem is not null)
+            return HasSameBuiltInMetadata(_builtInItem, other._builtInItem);
+
+        return false;
+    }
+
+    public void SyncIsEnabled()
+    {
+        IsEnabled = GetIsEnabled();
+    }
+
     public bool MatchesSearch(string search)
     {
         if (Contains(DisplayName) ||
@@ -108,11 +123,6 @@ public partial class ItemViewModel : ObservableRecipient
             {
                 Blocks.User.Add(Id);
             }
-
-            Messenger.Send(new Notification(
-                "Success",
-                $"[ {DisplayName} ] {(IsEnabled ? "Enabled" : "Disabled")}",
-                NotificationType.Success));
         });
         IsEnabled = GetIsEnabled();
         Messenger.Send(new ItemEnabledChangedMessage());
@@ -168,6 +178,23 @@ public partial class ItemViewModel : ObservableRecipient
         return !Blocks.GetScopes().Any(x => x.Contains(Id));
     }
 
+    private static bool HasSameExtensionMetadata(Extension a, Extension b) =>
+        string.Equals(a.Id, b.Id, StringComparison.Ordinal) &&
+        a.Package == b.Package &&
+        a.ComServer == b.ComServer &&
+        string.Equals(a.LocalizedTitle, b.LocalizedTitle, StringComparison.Ordinal) &&
+        a.CommandIcon == b.CommandIcon &&
+        a.ContextMenus.SequenceEqual(b.ContextMenus);
+
+    private static bool HasSameBuiltInMetadata(BuiltInMenuItem a, BuiltInMenuItem b) =>
+        string.Equals(a.Id, b.Id, StringComparison.Ordinal) &&
+        string.Equals(a.DisplayName, b.DisplayName, StringComparison.Ordinal) &&
+        string.Equals(a.VerbId, b.VerbId, StringComparison.Ordinal) &&
+        string.Equals(a.IconAssetName, b.IconAssetName, StringComparison.Ordinal) &&
+        string.Equals(a.IconGlyph, b.IconGlyph, StringComparison.Ordinal) &&
+        a.ShellSubKeyPaths.SequenceEqual(b.ShellSubKeyPaths) &&
+        a.Types.SequenceEqual(b.Types);
+
     private static Bitmap? LoadLogo(Extension info)
     {
         if (info.CommandIcon is { } commandIcon &&
@@ -183,11 +210,7 @@ public partial class ItemViewModel : ObservableRecipient
     private async Task CopyDisplayName(Visual sender)
     {
         if (TopLevel.GetTopLevel(sender)?.Clipboard is { } clipboard)
-        {
             await clipboard.SetTextAsync(DisplayName);
-            Messenger.Send(
-                new Notification("Success", "Copied to clipboard", NotificationType.Success));
-        }
     }
 
     private static void Start(string cmd)

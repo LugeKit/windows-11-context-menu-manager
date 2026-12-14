@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Controls.Notifications;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -57,11 +56,7 @@ public partial class ExtensionToolViewModel : ObservableRecipient
         ExtensionPackages.InstallAsync(Spec);
 
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private Task Install() => RunOperation(async () =>
-    {
-        await ExtensionPackages.InstallAsync(Spec);
-        return true;
-    }, "Installed");
+    private Task Install() => RunOperation(() => ExtensionPackages.InstallAsync(Spec));
 
     [RelayCommand(CanExecute = nameof(CanUninstall))]
     private Task Uninstall()
@@ -69,19 +64,17 @@ public partial class ExtensionToolViewModel : ObservableRecipient
         if (InstalledPackage is not { FullName: var packageFullName })
             return Task.CompletedTask;
 
-        return RunOperation(() => ExtensionPackages.UninstallAsync(packageFullName), "Uninstalled");
+        return RunOperation(() => ExtensionPackages.UninstallAsync(packageFullName));
     }
 
-    private async Task RunOperation(Func<Task<bool>> operation, string result)
+    private async Task RunOperation(Func<Task> operation)
     {
         IsBusy = true;
         try
         {
             await Try.Run(async () =>
             {
-                if (await operation())
-                    Messenger.Send(new Notification("Success", $"[ {DisplayName} ] {result}", NotificationType.Success));
-
+                await operation();
                 await Messenger.Send(new ReloadMessage()).Response;
             });
         }

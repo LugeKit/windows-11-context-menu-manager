@@ -10,7 +10,7 @@ public static class BuiltInMenus
     private static readonly BuiltInDefinition[] Definitions =
     [
         new(
-            Id: "B455F46E-E4AF-4035-B0A4-CF18D2F6F28E",
+            Id: "B455F46E-E4AF-4035-B0A4-CF18D2F6F28E:pintohomefile",
             VerbId: "pintohomefile",
             ResourceString: "@shell32.dll,-51608",
             FallbackName: "Add to Favorites",
@@ -18,7 +18,7 @@ public static class BuiltInMenus
             IconAssetName: "windows.pintohomefile.svg",
             IconGlyph: "\uE734"),
         new(
-            Id: "B455F46E-E4AF-4035-B0A4-CF18D2F6F28E",
+            Id: "B455F46E-E4AF-4035-B0A4-CF18D2F6F28E:pintohome",
             VerbId: "pintohome",
             ResourceString: "@shell32.dll,-51601",
             FallbackName: "Pin to Quick access",

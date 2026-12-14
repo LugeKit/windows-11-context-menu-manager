@@ -111,8 +111,9 @@
                         </TextBlock>
                       </Expander.Header>
 
-                      <ItemsControl ItemsSource="{Binding DisplayItems}">
-                        <ItemsControl.ItemTemplate>
+                      <controls:AnimatedItemsControl ItemsSource="{Binding DisplayItems}"
+                                                     IsAnimationsEnabled="{Binding IsAnimationsEnabled}">
+                        <controls:AnimatedItemsControl.ItemTemplate>
                           <DataTemplate DataType="vm:ItemViewModel">
                             <controls:MenuItemCard Margin="0,0,0,8"
                                                    IsExpanded="{Binding IsExpanded}"
@@ -145,8 +146,8 @@
                               </controls:MenuItemCard.FooterContent>
                             </controls:MenuItemCard>
                           </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
+                        </controls:AnimatedItemsControl.ItemTemplate>
+                      </controls:AnimatedItemsControl>
                     </Expander>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -197,9 +198,11 @@
           <ScrollViewer Grid.Row="1"
                         IsEnabled="{Binding !IsLoading}">
             <Grid MaxWidth="1000">
-              <ItemsControl Margin="16,0,16,16"
-                            ItemsSource="{Binding ExtensionsTab.InstalledTools}">
-                <ItemsControl.ItemTemplate>
+              <controls:AnimatedItemsControl Margin="16,0,16,16"
+                                             VerticalAlignment="Top"
+                                             ItemsSource="{Binding ExtensionsTab.InstalledTools}"
+                                             IsAnimationsEnabled="{Binding IsAnimationsEnabled}">
+                <controls:AnimatedItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:ExtensionToolViewModel">
                     <controls:MenuItemCard Margin="0,0,0,8"
                                            Icon="{Binding Logo}"
@@ -215,8 +218,8 @@
                       </controls:MenuItemCard.ActionContent>
                     </controls:MenuItemCard>
                   </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+                </controls:AnimatedItemsControl.ItemTemplate>
+              </controls:AnimatedItemsControl>
 
               <TextBlock Text="No Extensions Installed."
                          HorizontalAlignment="Center"

@@ -1,6 +1,5 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:notifications="using:Avalonia.Controls.Notifications">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Style Selector="Window[ActualTransparencyLevel=Mica]">
     <Setter Property="Background" Value="Transparent" />
   </Style>
@@ -9,35 +8,6 @@
   </Style>
   <Style Selector="Window[ActualTransparencyLevel=Mica][IsActive=False], Window[ActualTransparencyLevel=AcrylicBlur][IsActive=False]">
     <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-  </Style>
-
-  <Style Selector="WindowNotificationManager.bottom-center /template/ ReversibleStackPanel#PART_Items">
-    <Setter Property="ReverseOrder"
-            Value="True" />
-    <Setter Property="VerticalAlignment"
-            Value="Bottom" />
-    <Setter Property="HorizontalAlignment"
-            Value="Center" />
-  </Style>
-
-  <Style Selector="NotificationCard:success /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="ContentTemplate">
-      <DataTemplate DataType="notifications:INotification">
-        <StackPanel Margin="12"
-                    Spacing="8"
-                    TextElement.Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}">
-          <TextBlock Text="{Binding Title}"
-                     FontWeight="Bold"
-                     HorizontalAlignment="Center"
-                     TextAlignment="Center" />
-          <TextBlock Text="{Binding Message}"
-                     MaxHeight="80"
-                     HorizontalAlignment="Center"
-                     TextAlignment="Center"
-                     TextWrapping="Wrap" />
-        </StackPanel>
-      </DataTemplate>
-    </Setter>
   </Style>
 
   <Style Selector="Button.icon-button">

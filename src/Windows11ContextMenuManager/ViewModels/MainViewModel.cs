@@ -28,6 +28,9 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
     [ObservableProperty]
     private int _selectedTabIndex;
 
+    [ObservableProperty]
+    private bool _isAnimationsEnabled;
+
     public MenuSectionViewModel[] Sections { get; }
 
     public ExtensionsTabViewModel ExtensionsTab { get; } = new();
@@ -66,6 +69,7 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
             _reloadPending = false;
             await Try.Run(() => RefreshOnceAsync(reload));
             IsLoading = false;
+            EnableAnimationsAfterInitialLoad();
         } while (_reloadPending);
     }
 
@@ -123,6 +127,19 @@ public partial class MainViewModel : ObservableRecipient, IRecipient<ReloadMessa
     public void Receive(ItemEnabledChangedMessage message)
     {
         Dispatcher.UIThread.Post(ApplyFilters);
+    }
+
+    private void EnableAnimationsAfterInitialLoad()
+    {
+        if (IsAnimationsEnabled)
+            return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsAnimationsEnabled = true;
+            foreach (var section in Sections)
+                section.IsAnimationsEnabled = true;
+        }, DispatcherPriority.Loaded);
     }
 
     private void ApplyFilters()
