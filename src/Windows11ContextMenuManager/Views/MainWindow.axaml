@@ -94,12 +94,13 @@
               <ItemsControl ItemsSource="{Binding Sections}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:MenuSectionViewModel">
-                    <Expander HorizontalAlignment="Stretch"
-                              Margin="16,0,16,8"
-                              Classes="section-expander"
-                              IsVisible="{Binding HasItems}"
-                              IsExpanded="{Binding IsExpanded}">
-                      <Expander.Header>
+                    <controls:AnimatedExpander HorizontalAlignment="Stretch"
+                                               Margin="16,0,16,8"
+                                               Classes="section-expander"
+                                               IsVisible="{Binding HasItems}"
+                                               IsExpanded="{Binding IsExpanded}"
+                                               IsAnimationsEnabled="{Binding IsAnimationsEnabled}">
+                      <controls:AnimatedExpander.Header>
                         <TextBlock VerticalAlignment="Center">
                           <Run Text="{Binding Title}"
                                FontWeight="SemiBold"
@@ -109,7 +110,7 @@
                                FontSize="13"
                                Foreground="{DynamicResource SystemBaseMediumColor}" />
                         </TextBlock>
-                      </Expander.Header>
+                      </controls:AnimatedExpander.Header>
 
                       <controls:AnimatedItemsControl ItemsSource="{Binding DisplayItems}"
                                                      IsAnimationsEnabled="{Binding IsAnimationsEnabled}">
@@ -130,25 +131,18 @@
                                               OffContent="{x:Null}" />
                               </controls:MenuItemCard.ActionContent>
                               <controls:MenuItemCard.FooterContent>
-                                <DockPanel>
-                                  <Button Content="Open file location"
-                                          Command="{Binding OpenFileLocationCommand}" />
-                                  <Button Content="App settings"
-                                          Command="{Binding AppSettingsCommand}"
-                                          Margin="8,0,0,0" />
-                                  <Button Content="Microsoft Store"
-                                          Command="{Binding MicrosoftStoreCommand}"
-                                          Margin="8,0,0,0" />
-                                  <Button Content="Uninstall"
-                                          Command="{Binding UninstallCommand}"
-                                          Margin="8,0,0,0" />
-                                </DockPanel>
+                                <Button Command="{Binding AppSettingsCommand}"
+                                        Classes="icon-button action-icon-button"
+                                        HorizontalAlignment="Left"
+                                        ToolTip.Tip="App settings">
+                                  <PathIcon Data="{StaticResource Settings}" />
+                                </Button>
                               </controls:MenuItemCard.FooterContent>
                             </controls:MenuItemCard>
                           </DataTemplate>
                         </controls:AnimatedItemsControl.ItemTemplate>
                       </controls:AnimatedItemsControl>
-                    </Expander>
+                    </controls:AnimatedExpander>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

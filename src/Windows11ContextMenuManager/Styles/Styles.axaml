@@ -1,5 +1,6 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Windows11ContextMenuManager.Controls">
   <Style Selector="Window[ActualTransparencyLevel=Mica]">
     <Setter Property="Background" Value="Transparent" />
   </Style>
@@ -68,6 +69,41 @@
             Value="13" />
     <Setter Property="Foreground"
             Value="{DynamicResource SystemBaseMediumColor}" />
+  </Style>
+
+  <Style Selector="Expander">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel MinWidth="{TemplateBinding MinWidth}"
+                   MaxWidth="{TemplateBinding MaxWidth}">
+          <ToggleButton Name="ExpanderHeader"
+                        MinHeight="{TemplateBinding MinHeight}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        IsEnabled="{TemplateBinding IsEnabled}"
+                        Content="{TemplateBinding Header}"
+                        ContentTemplate="{TemplateBinding HeaderTemplate}"
+                        IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="{DynamicResource ExpanderHeaderHorizontalContentAlignment}"
+                        VerticalContentAlignment="{DynamicResource ExpanderHeaderVerticalContentAlignment}" />
+          <controls:CollapsibleContainer Name="PART_Collapsible"
+                                         IsExpanded="{TemplateBinding IsExpanded}">
+            <Border Name="ExpanderContent"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}">
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Padding="{TemplateBinding Padding}" />
+            </Border>
+          </controls:CollapsibleContainer>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
   </Style>
 
   <Style Selector="Expander.section-expander">

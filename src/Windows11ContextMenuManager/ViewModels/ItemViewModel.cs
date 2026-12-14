@@ -44,11 +44,7 @@ public partial class ItemViewModel : ObservableRecipient
         DisplayName = info.Package.DisplayName;
         ActionTitle = info.LocalizedTitle ?? info.ContextMenus.FirstOrDefault()?.Id;
         HeaderSuffix = string.IsNullOrWhiteSpace(ActionTitle) ? null : ActionTitle;
-        ContextMenuTypes = info.ContextMenus
-            .Select(x => x.Type)
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Select(x => x!)
-            .ToArray();
+        ContextMenuTypes = FormatContextMenuTypes(info.ContextMenus.Select(x => x.Type));
         IsEnabled = GetIsEnabled();
         _logo = new Lazy<Task<IImage?>>(() => Task.Run<IImage?>(() => LoadLogo(info)));
     }
@@ -59,7 +55,7 @@ public partial class ItemViewModel : ObservableRecipient
         Id = item.Id;
         DisplayName = item.DisplayName;
         ActionTitle = item.VerbId;
-        ContextMenuTypes = item.Types;
+        ContextMenuTypes = FormatContextMenuTypes(item.Types);
         IsEnabled = GetIsEnabled();
         _logo = new Lazy<Task<IImage?>>(() => Task.FromResult<IImage?>(
             SystemMenuIconImage.Get(item.IconAssetName, item.IconGlyph)));
@@ -129,45 +125,10 @@ public partial class ItemViewModel : ObservableRecipient
     }
 
     [RelayCommand]
-    private void OpenFileLocation()
-    {
-        if (_packageExtension is { Package.InstallPath: var path })
-            Start(path);
-    }
-
-    [RelayCommand]
     private void AppSettings()
     {
         if (HasPackageActions)
             Start("ms-settings:appsfeatures-app");
-    }
-
-    [RelayCommand]
-    private void MicrosoftStore()
-    {
-        if (_packageExtension is { Package.FamilyName: var familyName })
-            Start($"ms-windows-store://pdp?PFN={familyName}");
-    }
-
-    [RelayCommand]
-    private async Task Uninstall()
-    {
-        if (_packageExtension is not { Package.FullName: var fullName })
-            return;
-
-        await Try.Run(async () =>
-        {
-            var info = new ProcessStartInfo
-            {
-                FileName = "powershell",
-                UseShellExecute = true
-            };
-            info.ArgumentList.Add("-c");
-            info.ArgumentList.Add($"Remove-AppxPackage {fullName} -Confirm");
-            using var process = Process.Start(info);
-            await (process?.WaitForExitAsync() ?? Task.CompletedTask);
-            await Messenger.Send(new ReloadMessage()).Response;
-        });
     }
 
     private bool GetIsEnabled()
@@ -219,5 +180,58 @@ public partial class ItemViewModel : ObservableRecipient
         {
             using var _ = Process.Start(new ProcessStartInfo { FileName = cmd, UseShellExecute = true });
         });
+    }
+
+    private static IReadOnlyList<string> FormatContextMenuTypes(IEnumerable<string?> types)
+    {
+        var entries = new List<TypeGroup>();
+        var groupedByPrefix = new Dictionary<string, TypeGroup>(StringComparer.OrdinalIgnoreCase);
+        var standaloneTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var rawType in types)
+        {
+            var trimmed = rawType?.Trim();
+            if (string.IsNullOrEmpty(trimmed))
+                continue;
+
+            var separatorIndex = trimmed.IndexOf(": ", StringComparison.Ordinal);
+            if (separatorIndex > 0)
+            {
+                var prefix = trimmed[..separatorIndex].Trim();
+                var value = trimmed[(separatorIndex + 2)..].Trim();
+                if (string.IsNullOrEmpty(value))
+                    continue;
+
+                if (!groupedByPrefix.TryGetValue(prefix, out var group))
+                {
+                    group = new TypeGroup(prefix);
+                    groupedByPrefix.Add(prefix, group);
+                    entries.Add(group);
+                }
+
+                group.AddValue(value);
+                continue;
+            }
+
+            if (standaloneTypes.Add(trimmed))
+                entries.Add(new TypeGroup(trimmed));
+        }
+
+        return entries.Select(entry => entry.Format()).ToArray();
+    }
+
+    private sealed class TypeGroup(string label)
+    {
+        private readonly List<string> _values = [];
+        private readonly HashSet<string> _seenValues = new(StringComparer.OrdinalIgnoreCase);
+
+        public void AddValue(string value)
+        {
+            if (_seenValues.Add(value))
+                _values.Add(value);
+        }
+
+        public string Format() =>
+            _values.Count == 0 ? label : $"{label}: {string.Join(", ", _values)}";
     }
 }

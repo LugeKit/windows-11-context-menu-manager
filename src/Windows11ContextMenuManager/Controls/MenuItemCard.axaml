@@ -1,18 +1,19 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Windows11ContextMenuManager.Controls"
              x:Class="Windows11ContextMenuManager.Controls.MenuItemCard"
              x:Name="Root">
 
-  <Expander HorizontalAlignment="Stretch"
-            IsExpanded="{Binding #Root.IsExpanded, Mode=TwoWay}">
-    <Expander.Styles>
+  <controls:AnimatedExpander HorizontalAlignment="Stretch"
+                             IsExpanded="{Binding #Root.IsExpanded, Mode=TwoWay}">
+    <controls:AnimatedExpander.Styles>
       <Style Selector="ToggleButton#ExpanderHeader">
         <Setter Property="Padding"
                 Value="0" />
       </Style>
-    </Expander.Styles>
+    </controls:AnimatedExpander.Styles>
 
-    <Expander.Header>
+    <controls:AnimatedExpander.Header>
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Grid Width="40"
               Height="40"
@@ -59,14 +60,15 @@
                           VerticalAlignment="Center"
                           Margin="12,0,0,0" />
       </Grid>
-    </Expander.Header>
+    </controls:AnimatedExpander.Header>
 
     <StackPanel>
       <ItemsControl ItemsSource="{Binding #Root.ContextMenuTypes}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="x:String">
             <TextBlock Text="{Binding}"
-                       FontSize="12" />
+                       FontSize="12"
+                       TextWrapping="Wrap" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
@@ -85,5 +87,5 @@
         <ContentPresenter Content="{Binding #Root.FooterContent}" />
       </StackPanel>
     </StackPanel>
-  </Expander>
+  </controls:AnimatedExpander>
 </UserControl>
